@@ -15,6 +15,14 @@ for(const app of ['read','class','challenge','english']){
  assert.ok(!html.includes('>스마트스토어<'));
  for(const action of ['privacy','terms','refund','payment'])assert.ok(html.includes(`data-footer-action="${action}"`));
  for(const text of ['857-35-01071','사업자정보확인','신흥앞동산로','출판사 신고번호','수강 조건'])assert.ok(html.includes(text));
+ // 로고 옆(와이드)·밑(모바일) AI 수업 차별점 링크 — 사라지면 조용히 안 보인다(운영자 2026-09-16)
+ assert.ok(html.includes('href="https://www.literstella.co.kr/#trust"'));
+ assert.ok(html.includes('class="ls-site-footer__why"'),'__why 클래스가 없으면 CSS 가 안 먹어 위치가 깨진다');
+ assert.ok(html.includes('리터스텔라 AI수업은 다릅니다'));
+ // 주소는 전체 폭이라 3번째여야 모든 줄이 찰다(예전 4번째라 통신판매업 줄 오른쪽이 비었다)
+ const keys=[...html.matchAll(/<span><i>([^<]+)<\/i>/g)].map(m=>m[1]);
+ assert.equal(keys[2],'주소','주소는 전체 폭(nth-child(3))이라 3번째여야 모든 줄이 차다');
+ assert.equal(keys[3],'통신판매업 신고');
  assert.ok(!footerHtml({app}).includes('data-footer-action='));
 }
 assert.ok(!footerHtml({app:'<script>'}).includes('data-footer-app="<script>'));

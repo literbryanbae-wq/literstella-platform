@@ -24,5 +24,8 @@ const html=footerHtml({app,actions:['terms','privacy','refund']});
 assert.equal((html.match(/data-footer-service=/g)||[]).length,SERVICE_MENU.length);
 assert.ok(html.includes('카카오톡 문의하기'));
 assert.ok(html.includes('data-footer-action="refund"'));
+assert.ok(html.includes('href="https://www.literstella.co.kr/#trust"'),'AI 수업 차별점 링크 누락');
+assert.ok(html.includes('class="ls-site-footer__why"'),'__why 클래스가 없으면 CSS 가 안 먹어 위치가 깨진다');
+assert.ok(html.includes('리터스텔라 AI수업은 다릅니다'),'AI 수업 차별점 문구 누락');
 }
 console.log('Shared footer + favicon hashes and contracts PASS');
