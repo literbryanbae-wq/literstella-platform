@@ -13,7 +13,12 @@
 .ls-site-footer details{position:relative;max-width:100%}
 .ls-site-footer summary{list-style:none;border:1px solid #c8a84b;padding:9px 16px;border-radius:8px;gap:12px;font-size:13px;font-weight:800;background:#c8a84b15}
 .ls-site-footer summary::-webkit-details-marker{display:none}
-.ls-site-footer nav{position:absolute;right:0;width:280px;max-width:100%;padding:8px;background:var(--sf-bg);border:1px solid var(--sf-line);border-radius:8px;box-shadow:0 8px 24px #0002;z-index:30;max-height:380px;overflow-y:auto}
+/* 🔴 nav 의 max-width 기준은 부모(details)가 아니라 화면이다.
+   100% 로 두면 absolute 의 containing block 인 details 폭에 갇힌다 — 와이드에서
+   details 는 내용 폭뿐이라(실측 146px) 280px 메뉴가 반토막 나고 항목 제목이
+   전부 두 줄로 접혔다(2026-09-19 운영자 신고). 좁은 화면은 아래 640 규칙이
+   details 를 100% 로 늘려 안 드러난다. */
+.ls-site-footer nav{position:absolute;right:0;width:280px;max-width:calc(100vw - 32px);padding:8px;background:var(--sf-bg);border:1px solid var(--sf-line);border-radius:8px;box-shadow:0 8px 24px #0002;z-index:30;max-height:380px;overflow-y:auto}
 .ls-site-footer nav>a,.ls-site-footer nav>div{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:60px;padding:8px 12px;gap:4px;overflow-wrap:anywhere}
 .ls-site-footer nav>a:hover{background:#c8a84b18}
 .ls-site-footer nav strong{font-size:13px}.ls-site-footer nav span{font-size:11px;color:var(--sf-muted)}
