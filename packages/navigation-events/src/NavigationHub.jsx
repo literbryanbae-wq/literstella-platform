@@ -256,7 +256,13 @@ export default function NavigationHub({ app = 'class', sections = [], onAction, 
       if (item.href) {
         const target = new URL(item.href, window.location.origin);
         if (!['http:', 'https:'].includes(target.protocol)) return;
-        if (target.origin === window.location.origin) go(target.pathname + target.search + target.hash);
+        // 🔴 같은 앱이라도 **쿼리·해시가 붙은 딥링크는 전체 이동**으로 보낸다.
+        //    go() 는 라우터 이동이라 주소만 바뀌고, 마운트 때 한 번만 도는 딥링크 effect
+        //    (?read= · ?tool= · ?mode= · ?sentence=)가 다시 깨어나지 않는다.
+        //    2026-09-19 챌린지 라이브 실측: 자기 앱 쿼리 카드 5개 중 **4개가 주소만 바뀐 채
+        //    아무것도 안 열렸다**(?club=hp 만 살아 있었다 — 그쪽은 주소 변화를 구독한다).
+        //    경로만 다른 카드(/classes · /stories · /)는 라우터가 제대로 처리하므로 그대로 둔다.
+        if (target.origin === window.location.origin && !target.search && !target.hash) go(target.pathname);
         else window.location.assign(target.href);
       }
       }, 0);
