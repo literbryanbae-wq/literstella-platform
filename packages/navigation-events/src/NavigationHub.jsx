@@ -170,8 +170,14 @@ function Art({ event }) {
   </picture>;
 }
 export function EventHighlights({ onSelect = openEvents }) {
+  const captions = {
+    'english-panel': ['프리미엄 평가단 100명 모집', '새로운 영어 학습 기능을 먼저 경험하세요.'],
+    last100: ['66일 습관 챌린지', '매일 읽는 습관, 지금 시작하세요.'],
+    together: ['함께 읽기 초대', '함께 읽을 한 사람을 초대하세요.'],
+    timer: ['독서 타이머', '클래식 또는 딱히그냥 타이머를 선택하세요.'],
+  };
   return <div className="lsne-highlights">{EVENTS.map(event => <button type="button" key={event.id} data-event={event.id} onClick={() => onSelect(event.id)}>
-    <span><em className={`lsne-status is-${eventStatus(event)}`}>{EVENT_STATUS_LABELS[eventStatus(event)]}</em>{event.badge && <em className="lsne-event-badge">{event.badge}</em>}<strong>{event.title}</strong><small>{event.summary}</small>{event.conditions && <small>{event.conditions}</small>}{event.serverDisclosure && <small className="lsne-popup-disclosure">{event.serverDisclosure}</small>}<b>{eventEnded(event) ? '종료 안내' : event.timer ? '타이머 열기' : event.detailCta || '자세히 보기'} <ArrowRight size={15} /></b></span><Art event={event} />
+    <span><em className={`lsne-status is-${eventStatus(event)}`}>{EVENT_STATUS_LABELS[eventStatus(event)]}</em><strong>{captions[event.id]?.[0] || event.title}</strong><small>{captions[event.id]?.[1] || event.summary}</small><b>{eventEnded(event) ? '종료 안내' : event.timer ? '타이머 선택' : '자세히 보기'} <ArrowRight size={15} /></b></span>
   </button>)}</div>;
 }
 function RecruitmentHero({ detail = false, onSelect }) {
