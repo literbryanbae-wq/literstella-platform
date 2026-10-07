@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, Gift, LayoutGrid, Me
 import { APP_NAMES, APP_HOME, EVENTS, KAKAO_URL, EVENT_STATUS_LABELS, eventStatus, eventMatchesFilter, eventEnded, eventPath, eventRoute, safeReturn, eventOrigin, savedEventContext } from './catalog.mjs';
 import { ServiceMenuCards } from '../service-discovery/ServiceDiscoveryDashboard.jsx';
 import './navigation.css';
+import { saveEventPopupPreference } from './popup-preferences.mjs';
 
 const dispatch = (type, detail) => window.dispatchEvent(new CustomEvent(type, { detail }));
 
@@ -170,15 +171,35 @@ function Art({ event }) {
   </picture>;
 }
 export function EventHighlights({ onSelect = openEvents }) {
+  const [index, setIndex] = useState(0);
+  const [preference, setPreference] = useState('');
+  const touch = useRef(null);
+  const events = EVENTS.filter(event => !eventEnded(event));
+  const event = events[index];
+  const move = step => setIndex(value => (value + step + events.length) % events.length);
+  const choosePreference = mode => {
+    const next = preference === mode ? '' : mode;
+    setPreference(next); saveEventPopupPreference(next);
+  };
   const captions = {
     'english-panel': ['프리미엄 평가단 100명 모집', '새로운 영어 학습 기능을 먼저 경험하세요.'],
     last100: ['66일 습관 챌린지', '매일 읽는 습관, 지금 시작하세요.'],
     together: ['함께 읽기 초대', '함께 읽을 한 사람을 초대하세요.'],
     timer: ['독서 타이머', '클래식 또는 딱히그냥 타이머를 선택하세요.'],
   };
-  return <div className="lsne-highlights">{EVENTS.map(event => <button type="button" key={event.id} data-event={event.id} onClick={() => onSelect(event.id)}>
-    <span><em className={`lsne-status is-${eventStatus(event)}`}>{EVENT_STATUS_LABELS[eventStatus(event)]}</em><strong>{captions[event.id]?.[0] || event.title}</strong><small>{captions[event.id]?.[1] || event.summary}</small><b>{eventEnded(event) ? '종료 안내' : event.timer ? '타이머 선택' : '자세히 보기'} <ArrowRight size={15} /></b></span>
-  </button>)}</div>;
+  if (!event) return null;
+  return <div className="lsne-popup-carousel" aria-roledescription="슬라이드" aria-label="이벤트·혜택">
+    <section className="lsne-popup-slide" data-event={event.id} onTouchStart={e => { touch.current = e.touches[0].clientX; }} onTouchEnd={e => {
+      if (touch.current !== null) { const distance = e.changedTouches[0].clientX - touch.current; if (Math.abs(distance) > 50) move(distance < 0 ? 1 : -1); }
+      touch.current = null;
+    }}>
+      <span className={`lsne-status is-${eventStatus(event)}`}>{EVENT_STATUS_LABELS[eventStatus(event)]}</span>
+      <div aria-live="polite" aria-atomic="true"><h3>{captions[event.id]?.[0] || event.title}</h3><p>{captions[event.id]?.[1] || event.summary}</p></div>
+      <button type="button" className="lsne-popup-cta" onClick={() => onSelect(event.id)}>{event.timer ? '타이머 선택' : '자세히 보기'}<ArrowRight size={18} /></button>
+    </section>
+    <div className="lsne-popup-pagination"><button type="button" aria-label="이전 이벤트" onClick={() => move(-1)}><ArrowLeft size={19} /></button><div>{events.map((item,i) => <button type="button" key={item.id} aria-label={`${i + 1}번째 이벤트`} aria-current={i === index ? 'true' : undefined} onClick={() => setIndex(i)}><span /></button>)}</div><button type="button" aria-label="다음 이벤트" onClick={() => move(1)}><ArrowRight size={19} /></button></div>
+    <div className="lsne-popup-preferences"><label><input type="checkbox" checked={preference === 'today'} onChange={() => choosePreference('today')} />오늘 안 보기</label><label><input type="checkbox" checked={preference === 'never'} onChange={() => choosePreference('never')} />그만 보기</label></div>
+  </div>;
 }
 function RecruitmentHero({ detail = false, onSelect }) {
   const panel = EVENTS.find(event => event.id === 'english-panel');

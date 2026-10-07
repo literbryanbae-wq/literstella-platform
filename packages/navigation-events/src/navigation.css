@@ -1,4 +1,15 @@
 .lsne-buttons{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
+.lsne-popup-carousel{width:min(100%,400px,max(240px,calc(100dvh - 260px)));margin:auto;color:var(--ne-ink,var(--ls-text,#232a2c));font-family:Pretendard,system-ui,sans-serif;letter-spacing:0}
+.lsne-modal:has(.lsne-popup-carousel)>.lsne-surface{max-width:448px;padding:20px}.lsne-modal:has(.lsne-popup-carousel) .lsne-modal-header{margin-bottom:12px}
+.lsne-popup-slide{box-sizing:border-box;aspect-ratio:1;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:24px;background:var(--ne-soft,var(--ls-card,#f2f6f3));border-radius:8px;touch-action:pan-y;overflow-wrap:anywhere}
+.lsne-popup-slide h3{font-size:28px;line-height:1.3;margin:16px 0 12px;letter-spacing:0;color:inherit;word-break:keep-all}
+.lsne-popup-slide p{font-size:15px;line-height:1.6;margin:0;color:inherit}
+.lsne-popup-cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;border:0;border-radius:6px;background:var(--ne-accent,#24664e);color:var(--ne-button,#fff)!important;font:700 15px system-ui;cursor:pointer}
+.lsne-popup-pagination{display:flex;align-items:center;justify-content:space-between;margin:8px 0}
+.lsne-popup-pagination>div{display:flex}.lsne-popup-pagination button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;border:0;color:inherit;cursor:pointer}
+.lsne-popup-pagination span{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.25}.lsne-popup-pagination [aria-current=true] span{opacity:1}
+.lsne-popup-preferences{display:flex;justify-content:space-between;gap:12px;font-size:13px}.lsne-popup-preferences label{display:flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}.lsne-popup-preferences input{width:18px;height:18px;accent-color:#24664e}
+@media(max-width:360px){.lsne-popup-slide{padding:18px}.lsne-popup-slide h3{font-size:23px}.lsne-popup-slide p{font-size:13px}}
 .lsne-buttons button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:48px;min-height:48px;padding:8px 10px;border:1px solid var(--ls-line-soft,#ddd);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
 .lsne-buttons i{position:absolute;right:5px;top:5px;width:6px;height:6px;background:#b3312b;border-radius:50%}
 .lsne-layer{--ne-bg:#fff;--ne-ink:#232a2c;--ne-muted:#586469;--ne-line:#dbe1df;--ne-soft:#f2f6f3;--ne-accent:#24664e;--ne-button:#fff;color:var(--ne-ink);font-family:Pretendard,system-ui,sans-serif;line-height:1.5;letter-spacing:0;font-size:15px;box-sizing:border-box}
