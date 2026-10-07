@@ -171,19 +171,22 @@ function Art({ event }) {
 }
 export function EventHighlights({ onSelect = openEvents }) {
   return <div className="lsne-highlights">{EVENTS.map(event => <button type="button" key={event.id} data-event={event.id} onClick={() => onSelect(event.id)}>
-    <span><em className={`lsne-status is-${eventStatus(event)}`}>{EVENT_STATUS_LABELS[eventStatus(event)]}</em><strong>{event.title}</strong><small>{event.summary}</small><b>{eventEnded(event) ? '종료 안내' : event.timer ? '타이머 열기' : '자세히 보기'} <ArrowRight size={15} /></b></span><Art event={event} />
+    <span><em className={`lsne-status is-${eventStatus(event)}`}>{EVENT_STATUS_LABELS[eventStatus(event)]}</em>{event.badge && <em className="lsne-event-badge">{event.badge}</em>}<strong>{event.title}</strong><small>{event.summary}</small>{event.conditions && <small>{event.conditions}</small>}{event.serverDisclosure && <small className="lsne-popup-disclosure">{event.serverDisclosure}</small>}<b>{eventEnded(event) ? '종료 안내' : event.timer ? '타이머 열기' : event.detailCta || '자세히 보기'} <ArrowRight size={15} /></b></span><Art event={event} />
   </button>)}</div>;
 }
 function RecruitmentHero({ detail = false, onSelect }) {
   const panel = EVENTS.find(event => event.id === 'english-panel');
   return <section className="lsne-recruitment" aria-labelledby="lsne-recruitment-title">
-    <p className="lsne-recruitment-kicker"><span className={`lsne-status is-${eventStatus(panel)}`}>{EVENT_STATUS_LABELS[eventStatus(panel)]}</span> 함께 읽는 영어, 더 깊은 하루</p>
-    <h1 id="lsne-recruitment-title">올인원 영어 학습실<br /><span>평가단 <b>100명</b> 모집</span></h1>
-    <h2>원서 강독 1권 이상 소장 회원</h2>
-    <p className="lsne-recruitment-copy">학습실을 사용하고<br />세 번의 짧은 설문으로 의견을 나눠 주세요.</p>
-    <div className="lsne-recruitment-action">{detail ? <a className="lsne-primary" href={panel.href}>평가단 신청하기<ArrowUpRight size={19} /></a> : <button type="button" className="lsne-primary" onClick={() => onSelect(panel.id)}>자세히 보기<ArrowRight size={19} /></button>}</div>
+    <p className="lsne-recruitment-kicker"><span className={`lsne-status is-${eventStatus(panel)}`}>{EVENT_STATUS_LABELS[eventStatus(panel)]}</span> {panel.badge}</p>
+    <h1 id="lsne-recruitment-title">올인원 영어 학습실<br /><span>프리미엄 평가단 <b>100명</b> 모집</span></h1>
+    <h2>강독 수업 1개 이상 소장 회원</h2>
+    <p className="lsne-recruitment-copy">{panel.summary}</p>
+    <div className="lsne-recruitment-action">{detail ? <a className="lsne-primary" href={panel.href}>{panel.cta}<ArrowUpRight size={19} /></a> : <button type="button" className="lsne-primary" onClick={() => onSelect(panel.id)}>{panel.detailCta}<ArrowRight size={19} /></button>}</div>
     <p className="lsne-recruitment-period">{panel.period}</p>
   </section>;
+}
+function ApplicationConditions({ event }) {
+  return event.conditions ? <aside className="lsne-application-conditions" aria-label="신청 및 이용 조건"><p>{event.conditions}</p><p className="lsne-server-disclosure"><strong>접수 서버 연결 안내</strong>{event.serverDisclosure}</p></aside> : null;
 }
 function useAppearance() {
   const [dark, setDark] = useState(false);
@@ -340,15 +343,17 @@ export default function NavigationHub({ app = 'class', sections = [], onAction, 
       <button className="lsne-back" onClick={() => route.id ? go('/events') : go(safeReturn(returnTo.current, APP_HOME[app]))}><ArrowLeft size={18} />{route.id ? '이벤트 목록' : APP_NAMES[app]}</button>
       {!route.id ? <>
         <RecruitmentHero onSelect={id => go(eventPath(id))} />
+        <ApplicationConditions event={EVENTS.find(e => e.id === 'english-panel')} />
         <div className="lsne-title"><h2>이벤트·혜택</h2><span>{APP_NAMES[app]}</span></div>
         <div className="lsne-filters" role="group" aria-label="이벤트 상태">{Object.entries({all:'전체',...EVENT_STATUS_LABELS}).map(([id,label]) => <button type="button" key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} <span>{EVENTS.filter(e => eventMatchesFilter(e,id)).length}</span></button>)}</div>
         <div className="lsne-event-list">{EVENTS.filter(e => eventMatchesFilter(e,filter)).map(e => <button type="button" className="lsne-event-row" data-event={e.id} key={e.id} onClick={() => go(eventPath(e.id))}><span><small className={`lsne-status is-${eventStatus(e)}`}>{EVENT_STATUS_LABELS[eventStatus(e)]}</small><strong>{e.title}</strong><p>{e.summary}</p><em>{e.period}</em></span><Art event={e} /><ChevronRight size={20} /></button>)}</div>
         {!EVENTS.some(e => eventMatchesFilter(e,filter)) && <p className="lsne-empty">{filter === 'ended' ? '종료된 이벤트가 없습니다.' : '해당하는 이벤트가 없습니다.'}</p>}
       </> : event ? <article className="lsne-detail">
         {event.id === 'english-panel' ? <RecruitmentHero detail /> : <div className="lsne-event-heading"><span className={`lsne-status is-${eventStatus(event)}`}>{EVENT_STATUS_LABELS[eventStatus(event)]}</span><h1>{event.title}</h1><p className="lsne-lead">{event.summary}</p><Art event={event} /><small>{event.period}</small></div>}
+        <ApplicationConditions event={event} />
+        {event.features && <section className="lsne-feature-section" aria-labelledby="lsne-features-title"><h2 id="lsne-features-title">프리미엄 학습 기능</h2><div className="lsne-feature-grid">{event.features.map(feature => <article key={feature.title}><h3>{feature.title}</h3><p>{feature.description}</p><span>{feature.availability}</span></article>)}</div></section>}
         <dl>{event.facts.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         {event.sections && <>
-          <a className="lsne-primary" href={event.href}>{event.cta}<ArrowUpRight size={18} /></a>
           <nav className="lsne-detail-index" aria-label="모집 안내 바로가기">{event.sections.map((section,index) => <a key={section.title} href={`#lsne-section-${index}`}>{section.title}</a>)}</nav>
           {event.sections.map((section,index) => <section className="lsne-editorial" id={`lsne-section-${index}`} key={section.title}>
             <h2>{section.title}</h2>
@@ -366,6 +371,7 @@ export default function NavigationHub({ app = 'class', sections = [], onAction, 
         </section>}
         <p className="lsne-notice">{event.notice}</p>
         {event.timer ? <button className="lsne-primary" onClick={() => showModal('timer')}><Timer size={19} />{event.cta}</button> : <a className="lsne-primary" href={event.href}>{eventEnded(event) ? '지난 안내 확인' : event.cta}<ArrowUpRight size={18} /></a>}
+        <ApplicationConditions event={event} />
         <details><summary>신청과 계정 안내</summary><p>이벤트 안내는 로그인 없이 볼 수 있습니다. 실제 신청과 수강권 확인은 연결된 서비스에서 진행합니다. 이미 가입했다면 기존 계정으로 로그인해 주세요.</p></details>
       </article> : <><h1>이벤트를 찾을 수 없습니다.</h1><button className="lsne-primary" onClick={() => go('/events')}>이벤트 전체보기</button></>}
       <footer className="lsne-help"><a href={KAKAO_URL} target="_blank" rel="noopener noreferrer"><MessageCircle size={19} />카카오 문의<ArrowUpRight size={15} /></a></footer>

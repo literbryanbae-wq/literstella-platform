@@ -26,3 +26,17 @@ test('recruitment stays first and preserves the existing application destination
  assert.equal(EVENTS[0].href,'https://english.literstella.co.kr/growth-lab?preview=1&page=invitation#gi-application');
  assert.equal(EVENTS.find(e=>e.timer).id,'timer');
 });
+test('premium beta copy distinguishes recruitment, server eligibility and feature availability',()=>{
+ const panel=EVENTS[0];
+ assert.equal(panel.title,'올인원 영어 학습실 프리미엄 평가단 100명 모집');
+ assert.equal(panel.badge,'베타 · 평가단 모집');
+ assert.ok(panel.conditions.includes('선정된 평가단만'));
+ assert.ok(panel.conditions.includes('공개 예시 체험은 누구나'));
+ assert.ok(panel.serverDisclosure.includes('아직 8종 전체 소장 기준'));
+ assert.equal(panel.features.length,6);
+ assert.equal(panel.features.find(f=>f.title==='AI 발음 분석').availability,'선정·권한 연결 후 이용');
+ assert.ok(panel.features.find(f=>f.title==='월간 AI 리포트').availability.includes('신규 발급 별도 안내'));
+ assert.ok(panel.features.find(f=>f.title==='유창한 말하기').availability.includes('종합 분석 준비 중'));
+ assert.equal(panel.cta,'프리미엄 평가단 신청하기');
+ assert.equal(panel.detailCta,'프리미엄 혜택 자세히 보기');
+});
