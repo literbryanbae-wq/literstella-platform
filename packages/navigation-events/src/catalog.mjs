@@ -2,26 +2,42 @@ export const KAKAO_URL = 'https://pf.kakao.com/_xkxdZxeb/chat';
 export const APP_NAMES = { read: '영어 독서 진단', class: '클래식 원서 강독', challenge: '야나완 챌린지', diary: '원서 다이어리', english: '올인원 영어 학습실' };
 export const APP_HOME = { read: '/', class: '/classes', challenge: '/', diary: '/?mode=diary', english: '/growth-lab?preview=1&page=start' };
 export const EVENTS = Object.freeze([
-  { id: 'last100', title: '라스트 야나완 100일', summary: '올해의 마지막 완독 도전', art: 'hogwarts-h4-reading-stage', focal: 'right', end: '2026-09-23', period: '마지막 시작일 2026. 9. 23.', cta: '도전 일정·참여 안내', href: 'https://challenge.literstella.co.kr/#challenge-plan',
-    facts: [['대상', '원서 읽기를 꾸준히 이어가고 싶은 분'], ['일정', '시작일과 쉬는 날에 따라 도전 일정이 달라집니다.'], ['참여', '기존 챌린지 안내에서 목표와 참여 조건을 확인하세요.']],
+  { id: 'english-panel', title: '올인원 영어 학습실 평가단 100명 모집', summary: '원서 강독 1권 이상 소장 회원을 초대합니다', art: 'service-english-learning', focal: 'center', badge: '100명 모집', period: '신청 접수 · 선정 후 개별 안내', cta: '평가단 신청하기', href: 'https://english.literstella.co.kr/growth-lab?preview=1&page=invitation#gi-application',
+    facts: [['신청 대상', '원서 강독 1권 이상 소장 회원'], ['모집 인원', '100명 · 신청 후 운영자 선정'], ['참여 내용', '학습실을 사용하고 세 번의 짧은 설문으로 의견을 나눠 주세요.']],
+    sections: [
+      { title: '원서에서 만난 영어, 나의 연습으로', body: '저장한 문장과 단어를 읽기·듣기·쓰기·말하기로 이어가고, 직접 퀘스트와 목표를 정하며 나의 영어 성장 기록을 확인해요.', items: ['소장 원서·강독·스터디', '문장·단어 저장과 활용', '직접 퀘스트·목표 설정', '기본 읽기·듣기·쓰기·녹음·따라 말하기'] },
+      { title: '회원별 이용 범위', rows: [['1권 이상 소장 회원', '기본 연습과 나의 영어 성장 기록을 이용해요.'], ['올인원 8권 소장 프리미엄 회원', '기본 기능에 라일라 개인화 추천, AI 발음 분석, AI 종합 리포트, 스텔라 음성·7개 분야 확장 연습, 유창한 말하기가 더해져요. 기능별 제공 상태와 이용 조건은 학습실에서 확인해 주세요.']], body: '평가단은 별도 회원 등급이 아닙니다. 프리미엄 회원의 일반 이용은 평가단 선정 여부와 별개예요.' },
+      { title: '평가단 선정 혜택', body: '선정된 올인원 8권 소장 회원은 프리미엄 기능을 기간 제한 없이 계속 이용해요. 향후 구독제가 도입되더라도 별도 구독 가입 없이 이용할 수 있어요.', note: '외부 AI 호출 무제한 혜택은 아닙니다. 기능별 이용량과 향후 신규 서비스 포함 범위는 별도로 안내합니다. 1~7권 소장 선정자의 프리미엄 체험 범위·기간은 확정 후 안내합니다.' },
+      { title: '참여는 이렇게', steps: ['소장 강독이 연결된 기존 계정으로 로그인', '기존 평가단 신청 화면에서 신청', '운영자의 선정 안내를 받은 뒤 학습실 이용'], note: '신청만으로 선정되거나 AI 발음 평가 권한이 자동 등록되지는 않습니다.' },
+      { title: '세 번의 짧은 의견 나눔', rows: [['첫 실제 이용 후 3~5일', '첫 사용 경험'], ['약 2주 후', '계속 사용하며 느낀 점'], ['약 1개월 후', '필요한 기능과 개선 의견']], body: '설문은 각 3~5분으로 계획하고 있어요. 사용하지 않은 기능은 건너뛰고, 좋았던 점과 불편했던 점을 솔직하게 알려 주세요. 상세 문항은 각 시점에 안내합니다.', note: '설문 일정은 이용 혜택의 종료 기간이 아닙니다.' },
+    ],
+    notice: '기능별 제공 중·시범 운영·개발 중 상태와 개인정보 전송·보관 조건은 실제 이용 화면에서 확인해 주세요.' },
+  { id: 'last100', title: '66일 뇌과학 습관 챌린지', summary: '읽는 습관이 자리 잡는 66일', art: 'hogwarts-h4-reading-stage', focal: 'right', end: '2026-10-27', period: '마지막 시작일 2026. 10. 27.', cta: '도전 일정·참여 안내', href: 'https://challenge.literstella.co.kr/#challenge-plan',
+    facts: [['대상', '원서 읽기를 꾸준히 이어가고 싶은 분'], ['일정', '시작일과 쉬는 날에 따라 도전 일정이 달라집니다.'], ['참여', '30일로 시작해 66일까지 이어가요. 조건은 챌린지 안내에서 확인하세요.']],
     gifts: { title: '성공할수록 커지는 선물', tiers: [
-      ['30일 성공', '소장 원서 강의 1권 평생소장 수강권 선물', '올인원 소장 여부와 무관 · 가족·친구·동료의 별도 계정으로 전달'],
-      ['66일 성공', '소장 원서 강의 2권 평생소장 수강권 선물', '올인원 소장 여부와 무관 · 본인 수강권은 그대로 유지'],
-      ['100일 성공', '올인원 평생소장 계정 1개 추가 선물', '올인원 8종(클래식 강독 7 + 핵심 이론 1) 전체 소장 확인 회원 전용'],
-    ], warn: '0~7개 소장 회원은 100일에 성공해도 무료 올인원 계정 지급 대상이 아닙니다.' },
+      ['30일 성공', '소장 원서 강의 1권 평생소장 수강권 선물', '프리미엄 여부와 무관 · 가족·친구·동료의 별도 계정으로 전달'],
+      ['66일 성공', '소장 원서 강의 2권 평생소장 수강권 선물', '프리미엄 여부와 무관 · 본인 수강권은 그대로 유지'],
+      ['100일 성공', '올인원 8종 강의 평생소장 수강권 선물', '올인원 8종(클래식 강독 7 + 핵심 이론 1) 전체 소장 확인 회원 전용 · 한 사람의 별도 계정으로 전달 · 받는 분도 올인원 8종 소장으로 인정 · 본인 수강권은 그대로 유지 · 9월 23일까지 시작한 도전만 해당'],
+    ], warn: '0~7개 소장 회원은 100일에 성공해도 올인원 수강권 선물 대상이 아닙니다.' },
     notice: '도전 연장과 소장 수강권 선물에는 각각 조건이 있습니다. 참여 화면의 안내를 확인해 주세요.' },
-  { id: 'together', title: '평생소장 프로필·수강권 선물', summary: '함께 읽을 사람에게 전하는 선물', art: 'classic-c4-saved-next', focal: 'right', end: '2026-09-23', period: '신청 기간·접수 상태는 신청 화면에서 확인', cta: '내 자격·선물 안내 확인', href: 'https://class-new.literstella.co.kr/together',
-    facts: [['대상', '올인원 평생소장 컬렉션 8종 연결이 확인된 회원'], ['혜택', '함께 읽을 사람의 독립 계정과 수강 혜택'], ['조건', '설문·의견 참여 동의 등 신청 화면의 조건을 확인하세요.']],
-    notice: '이 안내를 읽는 것만으로 수강권이 지급되지 않습니다. 실제 접수 여부와 자격은 기존 신청 화면에서 확인합니다.' },
-  { id: 'english-panel', title: '올인원 영어 학습실 평가단', summary: '먼저 써 보고 의견을 들려주세요', art: 'service-english-learning', focal: 'center', period: '모집 안내·신청 상태 확인', cta: '평가단 모집 안내 확인', href: 'https://english.literstella.co.kr/growth-lab?preview=1&page=invitation#gi-application',
-    facts: [['경험', '읽기·듣기·쓰기·말하기를 이어가는 학습실'], ['참여', '학습실을 이용하고 사용 경험과 의견을 나눕니다.'], ['혜택', '올인원 프로필 제공 범위와 참여 조건은 모집 안내에서 확인하세요.']],
-    notice: '모집·선정·이용 조건은 기존 평가단 신청 페이지의 최신 안내가 기준입니다.' },
+  { id: 'together', title: '올인원 소장 회원 함께 읽기', summary: '함께 읽을 한 사람을 초대해요', art: 'classic-c4-saved-next', focal: 'right', period: '신청하면 바로 초대 · 베타 동안의 혜택', cta: '함께 읽기 안내·신청', href: 'https://class-new.literstella.co.kr/together',
+    facts: [['대상', '올인원 소장 컬렉션 8종 연결이 확인된 회원'], ['혜택', '함께 읽을 한 사람이 자기 계정에서, 초대한 분이 켜 둔 수업을 들어요'], ['조건', '짧은 설문 참여 등 신청 화면의 조건을 확인하세요.']],
+    notice: '이 안내를 읽는 것만으로 초대가 열리지 않습니다. 실제 신청과 자격은 신청 화면에서 확인합니다.' },
   { id: 'timer', title: '딱히그냥 타이머', summary: '두 친구와 집중하는 독서 시간', art: 'hogwarts-h3-reading-desk', focal: '84%', period: '상시 이용', cta: '타이머 선택해서 열기', timer: true,
     facts: [['선택', '클래식 또는 딱히그냥 타이머'], ['이용', '타이머를 선택한 뒤 집중할 시간을 정하세요.'], ['기록', '앱의 타이머 연결 기능이 있는 경우 기존 연결 경로를 사용합니다.']],
     notice: '메뉴를 열거나 닫아도 실행 중인 타이머를 새로 시작하지 않습니다.' },
 ]);
 export function dayKey(now = new Date()) { return new Date(now.getTime() + 32400000).toISOString().slice(0, 10); }
 export function eventEnded(event, now = new Date()) { return Boolean(event.end && dayKey(now) > event.end); }
+export function eventStatus(event, now = new Date()) {
+  if (event.status === 'ended' || eventEnded(event, now)) return 'ended';
+  return event.timer || event.status === 'always' ? 'always' : 'active';
+}
+export const EVENT_STATUS_LABELS = Object.freeze({ active: '진행 중', always: '상시', ended: '종료' });
+export function eventMatchesFilter(event, filter = 'all', now = new Date()) {
+  const status = eventStatus(event, now);
+  return filter === 'all' ? status !== 'ended' : status === filter;
+}
 export function eventPath(id = '') { return id ? `/events/${encodeURIComponent(id)}` : '/events'; }
 export function eventRoute(pathname) {
   const match = /^\/events(?:\/([^/]+))?\/?$/.exec(pathname);

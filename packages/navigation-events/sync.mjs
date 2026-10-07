@@ -25,5 +25,11 @@ for (const event of EVENTS) {
 const logo = 'public/navigation-events/logo-literstella-en.png';
 copyFileSync(resolve(base,'assets/logo-literstella-en.png'),resolve(target,logo));
 hashes[logo] = createHash('sha256').update(readFileSync(resolve(target,logo))).digest('hex');
+const companion = 'public/navigation-events/event-companions.png';
+copyFileSync(resolve(base,'assets/event-companions.png'),resolve(target,companion));
+hashes[companion] = createHash('sha256').update(readFileSync(resolve(target,companion))).digest('hex');
+const hero = 'public/navigation-events/event-hero-invitation.png';
+copyFileSync(resolve(base,'assets/event-hero-invitation.png'),resolve(target,hero));
+hashes[hero] = createHash('sha256').update(readFileSync(resolve(target,hero))).digest('hex');
 writeFileSync(resolve(target,'src/core/navigation-events/manifest.json'),JSON.stringify(hashes,null,2)+'\n');
 console.log(`Navigation/events synced: ${target}`);

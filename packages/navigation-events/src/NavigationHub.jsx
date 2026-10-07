@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, Gift, LayoutGrid, Menu, MessageCircle, Monitor, Moon, Sun, Timer, X } from 'lucide-react';
-import { APP_NAMES, APP_HOME, EVENTS, KAKAO_URL, eventEnded, eventPath, eventRoute, safeReturn, eventOrigin, savedEventContext } from './catalog.mjs';
+import { APP_NAMES, APP_HOME, EVENTS, KAKAO_URL, EVENT_STATUS_LABELS, eventStatus, eventMatchesFilter, eventEnded, eventPath, eventRoute, safeReturn, eventOrigin, savedEventContext } from './catalog.mjs';
 import { ServiceMenuCards } from '../service-discovery/ServiceDiscoveryDashboard.jsx';
 import './navigation.css';
 
@@ -127,15 +127,63 @@ export function NavigationButtons({ compact = false, eventsOnly = false }) {
     {!eventsOnly && <button type="button" onClick={openMenu} aria-label="앱 메뉴 열기" aria-haspopup="dialog" title="앱 메뉴"><Menu size={21} /><span>앱 메뉴</span></button>}
   </div>;
 }
+// 클래식 타이머 선택 그림 — 딱히그냥 쪽(2:1 삽화)과 짝을 맞춘다(운영자 2026-09-25 "클래식 타이머도 선택화면 svg 아이콘").
+//   쌍종 알람시계 + 펼친 책 + 촛불(클래식 타이머 기본 스킨이 '촛불'이다). 글자·로고 없음, 장식이라 낭독기에서 뺀다.
+//   색은 그림 고정색 — 옆 칸의 딱히그냥 그림처럼 데이·나이트 어느 쪽에서도 같은 '그림 한 장'으로 보이게.
+const CLASSIC_TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
+function ClassicTimerArt() {
+  const rad = d => (d - 90) * Math.PI / 180;
+  return <span className="lsne-classic-art" aria-hidden="true" style={{ display: 'block', width: '100%', maxWidth: 210, aspectRatio: '2 / 1', borderRadius: 6, overflow: 'hidden' }}>
+    <svg viewBox="0 0 200 100" width="100%" height="100%" focusable="false" style={{ display: 'block' }}>
+      <rect width="200" height="100" fill="#f4e6c9" />
+      <rect y="76" width="200" height="24" fill="#e3c796" />
+      <circle cx="160" cy="44" r="20" fill="#ffd779" opacity=".28" />
+      <ellipse cx="160" cy="78" rx="14" ry="3.5" fill="#b98a47" />
+      <rect x="153" y="50" width="14" height="28" rx="2.5" fill="#fff7e6" stroke="#d6b57a" strokeWidth="1.2" />
+      <line x1="160" y1="50" x2="160" y2="45" stroke="#5b4630" strokeWidth="1.2" strokeLinecap="round" />
+      <path d="M160 31 C166 38 165 44 160 46 C155 44 154 38 160 31 Z" fill="#f2a33a" />
+      <path d="M160 37 C162.5 40 162 43.5 160 44.5 C158 43.5 157.5 40 160 37 Z" fill="#ffe29a" />
+      <circle cx="80" cy="18" r="9" fill="#c8952f" />
+      <circle cx="116" cy="18" r="9" fill="#c8952f" />
+      <rect x="94" y="9" width="8" height="5" rx="1.5" fill="#8a6a2f" />
+      <line x1="84" y1="66" x2="79" y2="76" stroke="#8a6a2f" strokeWidth="3" strokeLinecap="round" />
+      <line x1="112" y1="66" x2="117" y2="76" stroke="#8a6a2f" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="98" cy="44" r="27" fill="#c8952f" />
+      <circle cx="98" cy="44" r="22" fill="#fffaf0" />
+      {CLASSIC_TICKS.map(d => <line key={d} x1={98 + Math.cos(rad(d)) * 17.5} y1={44 + Math.sin(rad(d)) * 17.5} x2={98 + Math.cos(rad(d)) * 20.5} y2={44 + Math.sin(rad(d)) * 20.5} stroke="#8a6a2f" strokeWidth={d % 90 ? 1.1 : 2} strokeLinecap="round" />)}
+      <line x1="98" y1="44" x2={98 + Math.cos(rad(300)) * 11} y2={44 + Math.sin(rad(300)) * 11} stroke="#3b2e1c" strokeWidth="2.6" strokeLinecap="round" />
+      <line x1="98" y1="44" x2="98" y2="28" stroke="#3b2e1c" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="98" cy="44" r="2.2" fill="#b3412e" />
+      <path d="M22 82 Q43 76 64 82 L64 95 Q43 89 22 95 Z" fill="#fffaf0" stroke="#cfae72" strokeWidth="1.2" />
+      <path d="M64 82 Q85 76 106 82 L106 95 Q85 89 64 95 Z" fill="#fffaf0" stroke="#cfae72" strokeWidth="1.2" />
+      <line x1="64" y1="82" x2="64" y2="95" stroke="#cfae72" strokeWidth="1.2" />
+      <path d="M29 85.5 Q43 81.5 57 85.5 M29 89 Q43 85 57 89 M71 85.5 Q85 81.5 99 85.5 M71 89 Q85 85 99 89" fill="none" stroke="#dcc59a" strokeWidth="1" strokeLinecap="round" />
+      <path d="M36 30 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 Z" fill="#e0b352" opacity=".8" />
+      <circle cx="140" cy="20" r="1.8" fill="#e0b352" opacity=".7" />
+      <circle cx="52" cy="54" r="1.4" fill="#e0b352" opacity=".6" />
+    </svg>
+  </span>;
+}
 function Art({ event }) {
   return <picture className="lsne-art" style={{ '--lsne-focal': event.focal }}>
     <img src={`/navigation-events/${event.art}-day.webp`} alt="" loading="lazy" width="300" height="200" />
   </picture>;
 }
 export function EventHighlights({ onSelect = openEvents }) {
-  return <div className="lsne-highlights">{EVENTS.map(event => <button type="button" key={event.id} onClick={() => onSelect(event.id)}>
-    <Art event={event} /><span><strong>{event.title}</strong><small>{event.summary}</small><b>{eventEnded(event) ? '종료 안내' : event.timer ? '타이머 열기' : '자세히 보기'} <ArrowRight size={15} /></b></span>
+  return <div className="lsne-highlights">{EVENTS.map(event => <button type="button" key={event.id} data-event={event.id} onClick={() => onSelect(event.id)}>
+    <span><em className={`lsne-status is-${eventStatus(event)}`}>{EVENT_STATUS_LABELS[eventStatus(event)]}</em><strong>{event.title}</strong><small>{event.summary}</small><b>{eventEnded(event) ? '종료 안내' : event.timer ? '타이머 열기' : '자세히 보기'} <ArrowRight size={15} /></b></span><Art event={event} />
   </button>)}</div>;
+}
+function RecruitmentHero({ detail = false, onSelect }) {
+  const panel = EVENTS.find(event => event.id === 'english-panel');
+  return <section className="lsne-recruitment" aria-labelledby="lsne-recruitment-title">
+    <p className="lsne-recruitment-kicker"><span className={`lsne-status is-${eventStatus(panel)}`}>{EVENT_STATUS_LABELS[eventStatus(panel)]}</span> 함께 읽는 영어, 더 깊은 하루</p>
+    <h1 id="lsne-recruitment-title">올인원 영어 학습실<br /><span>평가단 <b>100명</b> 모집</span></h1>
+    <h2>원서 강독 1권 이상 소장 회원</h2>
+    <p className="lsne-recruitment-copy">학습실을 사용하고<br />세 번의 짧은 설문으로 의견을 나눠 주세요.</p>
+    <div className="lsne-recruitment-action">{detail ? <a className="lsne-primary" href={panel.href}>평가단 신청하기<ArrowUpRight size={19} /></a> : <button type="button" className="lsne-primary" onClick={() => onSelect(panel.id)}>자세히 보기<ArrowRight size={19} /></button>}</div>
+    <p className="lsne-recruitment-period">{panel.period}</p>
+  </section>;
 }
 function useAppearance() {
   const [dark, setDark] = useState(false);
@@ -205,14 +253,15 @@ function LinkRow({ item, onSelect, Icon = ChevronRight }) {
 export default function NavigationHub({ app = 'class', sections = [], onAction, navigate, locationKey, appearance }) {
   const [modal, setModal] = useState('');
   const [route, setRoute] = useState(() => eventRoute(window.location.pathname));
-  const [filter, setFilter] = useState('active');
+  const [filter, setFilter] = useState('all');
   const dark = useAppearance();
   const callbacks = useRef({ onAction, navigate, sections, app }); callbacks.current = { onAction, navigate, sections, app };
   const returnTo = useRef(savedEventContext(window.history.state).path || APP_HOME[app] || '/');
   const modalRef = useRef('');
   const afterClose = useRef(null);
   const showModal = value => {
-    if (!modalRef.current) window.history.pushState({ ...window.history.state, lsneModal: true }, '');
+    // A reader tool must not pop navigation history and close the underlying reader.
+    if (!modalRef.current && value !== 'timer') window.history.pushState({ ...window.history.state, lsneModal: true }, '');
     modalRef.current = value; setModal(value);
   };
   const closeModal = after => {
@@ -234,6 +283,10 @@ export default function NavigationHub({ app = 'class', sections = [], onAction, 
   useEffect(() => {
     const menu = () => showModal('menu');
     const services = () => showModal('services');
+    // 'ls:timer' 를 받았다고 알린다 — 타이머 플로팅 아이콘이 preventDefault 로 '선택창이 떴는지' 판정한다.
+    //   받는 쪽이 없는 화면이면 아이콘이 딱히그냥 창을 바로 연다(눌러도 아무 일 없는 버튼 금지).
+    const timer = e => { try { e?.preventDefault?.(); } catch (_e) { /* noop */ } showModal('timer'); };
+    window.addEventListener('ls:timer', timer);
     const events = e => showEvents(typeof e.detail?.slug === 'string' ? e.detail.slug : '');
     const highlights = () => showModal('highlights');
     const pop = () => {
@@ -242,7 +295,7 @@ export default function NavigationHub({ app = 'class', sections = [], onAction, 
       if (next) setTimeout(next, 0);
     };
     window.addEventListener('ls:menu', menu); window.addEventListener('ls:services', services); window.addEventListener('ls:events', events); window.addEventListener('ls:highlights', highlights); window.addEventListener('popstate', pop);
-    return () => { window.removeEventListener('ls:menu', menu); window.removeEventListener('ls:services', services); window.removeEventListener('ls:events', events); window.removeEventListener('ls:highlights', highlights); window.removeEventListener('popstate', pop); };
+    return () => { window.removeEventListener('ls:timer', timer); window.removeEventListener('ls:menu', menu); window.removeEventListener('ls:services', services); window.removeEventListener('ls:events', events); window.removeEventListener('ls:highlights', highlights); window.removeEventListener('popstate', pop); };
   }, []);
   useEffect(() => { setRoute(eventRoute(window.location.pathname)); }, [locationKey]);
   // Adapter actions own login, mode switching and existing in-app tools.
@@ -273,7 +326,7 @@ export default function NavigationHub({ app = 'class', sections = [], onAction, 
       if (eventRoute(window.location.pathname)) go(safeReturn(returnTo.current, APP_HOME[callbacks.current.app]));
       setTimeout(() => {
       if (callbacks.current.onAction) callbacks.current.onAction(classic ? 'timer-classic' : 'timer-character');
-      else window.location.assign(classic ? 'https://challenge.literstella.co.kr/?tool=timer' : 'https://literstella-reading-timer.pages.dev/');
+      else window.location.assign(classic ? 'https://challenge.literstella.co.kr/?tool=classic-timer' : 'https://literstella-reading-timer.pages.dev/');
       }, 100);
     });
   };
@@ -286,13 +339,26 @@ export default function NavigationHub({ app = 'class', sections = [], onAction, 
     <main className="lsne-main" key={route.id || 'list'}>
       <button className="lsne-back" onClick={() => route.id ? go('/events') : go(safeReturn(returnTo.current, APP_HOME[app]))}><ArrowLeft size={18} />{route.id ? '이벤트 목록' : APP_NAMES[app]}</button>
       {!route.id ? <>
-        <div className="lsne-title"><h1>이벤트</h1><span>{APP_NAMES[app]}</span></div>
-        <div className="lsne-filters" role="group" aria-label="이벤트 상태">{[['active','진행 안내'],['ended','종료']].map(([id,label]) => <button type="button" key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}</div>
-        <div className="lsne-event-list">{EVENTS.filter(e => eventEnded(e) === (filter === 'ended')).map(e => <button type="button" className="lsne-event-row" key={e.id} onClick={() => go(eventPath(e.id))}><Art event={e} /><span><small>{eventEnded(e) ? '종료' : e.timer ? '상시' : '안내'}</small><strong>{e.title}</strong><p>{e.summary}</p><em>{e.period}</em></span><ChevronRight size={20} /></button>)}</div>
-        {!EVENTS.some(e => eventEnded(e) === (filter === 'ended')) && <p className="lsne-empty">해당하는 이벤트가 없습니다.</p>}
+        <RecruitmentHero onSelect={id => go(eventPath(id))} />
+        <div className="lsne-title"><h2>이벤트·혜택</h2><span>{APP_NAMES[app]}</span></div>
+        <div className="lsne-filters" role="group" aria-label="이벤트 상태">{Object.entries({all:'전체',...EVENT_STATUS_LABELS}).map(([id,label]) => <button type="button" key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} <span>{EVENTS.filter(e => eventMatchesFilter(e,id)).length}</span></button>)}</div>
+        <div className="lsne-event-list">{EVENTS.filter(e => eventMatchesFilter(e,filter)).map(e => <button type="button" className="lsne-event-row" data-event={e.id} key={e.id} onClick={() => go(eventPath(e.id))}><span><small className={`lsne-status is-${eventStatus(e)}`}>{EVENT_STATUS_LABELS[eventStatus(e)]}</small><strong>{e.title}</strong><p>{e.summary}</p><em>{e.period}</em></span><Art event={e} /><ChevronRight size={20} /></button>)}</div>
+        {!EVENTS.some(e => eventMatchesFilter(e,filter)) && <p className="lsne-empty">{filter === 'ended' ? '종료된 이벤트가 없습니다.' : '해당하는 이벤트가 없습니다.'}</p>}
       </> : event ? <article className="lsne-detail">
-        <Art event={event} /><small>{eventEnded(event) ? '종료된 이벤트' : event.period}</small><h1>{event.title}</h1><p className="lsne-lead">{event.summary}</p>
+        {event.id === 'english-panel' ? <RecruitmentHero detail /> : <div className="lsne-event-heading"><span className={`lsne-status is-${eventStatus(event)}`}>{EVENT_STATUS_LABELS[eventStatus(event)]}</span><h1>{event.title}</h1><p className="lsne-lead">{event.summary}</p><Art event={event} /><small>{event.period}</small></div>}
         <dl>{event.facts.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        {event.sections && <>
+          <a className="lsne-primary" href={event.href}>{event.cta}<ArrowUpRight size={18} /></a>
+          <nav className="lsne-detail-index" aria-label="모집 안내 바로가기">{event.sections.map((section,index) => <a key={section.title} href={`#lsne-section-${index}`}>{section.title}</a>)}</nav>
+          {event.sections.map((section,index) => <section className="lsne-editorial" id={`lsne-section-${index}`} key={section.title}>
+            <h2>{section.title}</h2>
+            {section.body && <p>{section.body}</p>}
+            {section.items && <ul>{section.items.map(item => <li key={item}>{item}</li>)}</ul>}
+            {section.rows && <dl>{section.rows.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+            {section.steps && <ol>{section.steps.map(step => <li key={step}>{step}</li>)}</ol>}
+            {section.note && <p className="lsne-section-note">{section.note}</p>}
+          </section>)}
+        </>}
         {event.gifts && <section className="lsne-gifts" aria-labelledby="lsne-gifts-h">
           <h2 id="lsne-gifts-h"><Gift size={17} aria-hidden="true" />{event.gifts.title}</h2>
           <ol>{event.gifts.tiers.map(([day, gift, scope]) => <li key={day}><b>{day}</b><strong>{gift}</strong><em>{scope}</em></li>)}</ol>
@@ -311,6 +377,6 @@ export default function NavigationHub({ app = 'class', sections = [], onAction, 
       {localGroups.map(group => <section key={group.id}><h3>{group.title}</h3>{group.items.map(item => <LinkRow key={item.id} item={item} onSelect={select} />)}</section>)}
       <section><h3>이벤트·혜택 <span className="lsne-new">NEW</span></h3><LinkRow item={{label:'이벤트 전체보기'}} onSelect={() => showEvents('')} Icon={Gift} /></section>
       <section><h3>계정·지원</h3>{supportGroups.flatMap(group => group.items).map(item => <LinkRow key={item.id} item={item} onSelect={select} />)}<LinkRow item={{label:'카카오 문의',href:KAKAO_URL}} onSelect={select} Icon={MessageCircle} /></section>
-    </div> : modal === 'services' ? <ServiceMenuCards app={app} onSelect={card => select({ href: card.href })} onTimer={() => showModal('timer')} /> : modal === 'appearance' ? <div className="lsne-filters" role="group" aria-label="화면 모드">{[['light','데이',Sun],['dark','나이트',Moon],['system','기기',Monitor]].map(([value,label,Icon]) => <button type="button" key={value} aria-pressed={appearance?.value === value} onClick={() => appearance?.onChange(value)}><Icon size={20} />{label}</button>)}</div> : modal === 'timer' ? <div className="lsne-timer-choice"><button type="button" onClick={() => openTimer(true)}><Timer size={29} /><strong>클래식 타이머</strong><span>기존 독서 타이머</span></button><button type="button" onClick={() => openTimer(false)}><Art event={EVENTS[3]} /><strong>딱히그냥 타이머</strong><span>두 친구와 집중하기</span></button></div> : <><EventHighlights onSelect={showEvents} /><button type="button" className="lsne-text-link" onClick={() => showEvents('')}>이벤트 전체보기 <ArrowRight size={18} /></button></>}
+    </div> : modal === 'services' ? <ServiceMenuCards app={app} onSelect={card => select({ href: card.href })} onTimer={() => showModal('timer')} /> : modal === 'appearance' ? <div className="lsne-filters" role="group" aria-label="화면 모드">{[['light','데이',Sun],['dark','나이트',Moon],['system','기기',Monitor]].map(([value,label,Icon]) => <button type="button" key={value} aria-pressed={appearance?.value === value} onClick={() => appearance?.onChange(value)}><Icon size={20} />{label}</button>)}</div> : modal === 'timer' ? <div className="lsne-timer-choice"><button type="button" onClick={() => openTimer(true)}><ClassicTimerArt /><strong>클래식 타이머</strong><span>기존 독서 타이머</span></button><button type="button" onClick={() => openTimer(false)}><Art event={EVENTS[3]} /><strong>딱히그냥 타이머</strong><span>두 친구와 집중하기</span></button></div> : <><EventHighlights onSelect={showEvents} /><button type="button" className="lsne-text-link" onClick={() => showEvents('')}>이벤트 전체보기 <ArrowRight size={18} /></button></>}
   </FocusLayer>}</>;
 }
