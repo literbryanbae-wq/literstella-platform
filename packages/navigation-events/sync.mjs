@@ -9,7 +9,7 @@ const target = resolve(process.argv[2]);
 const hashes = {};
 mkdirSync(resolve(target,'scripts'),{recursive:true});
 copyFileSync(resolve(base,'verify.mjs'),resolve(target,'scripts/navigation-events-verify.mjs'));
-for (const name of ['catalog.mjs','NavigationHub.jsx','navigation.css']) {
+for (const name of ['catalog.mjs','NavigationHub.jsx','navigation.css','popup-preferences.mjs']) {
   const file = `src/core/navigation-events/${name}`;
   mkdirSync(dirname(resolve(target,file)),{recursive:true});
   const bytes = readFileSync(resolve(base,'src',name));

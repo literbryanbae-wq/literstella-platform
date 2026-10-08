@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, Gift, LayoutGrid, Menu, MessageCircle, Monitor, Moon, Sun, Timer, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Gift, GraduationCap, LayoutGrid, Menu, MessageCircle, Monitor, Moon, Sparkles, Sun, Timer, X } from 'lucide-react';
 import { APP_NAMES, APP_HOME, EVENTS, KAKAO_URL, EVENT_STATUS_LABELS, eventStatus, eventMatchesFilter, eventEnded, eventPath, eventRoute, safeReturn, eventOrigin, savedEventContext } from './catalog.mjs';
 import { ServiceMenuCards } from '../service-discovery/ServiceDiscoveryDashboard.jsx';
 import './navigation.css';
@@ -176,6 +176,7 @@ export function EventHighlights({ onSelect = openEvents }) {
   const touch = useRef(null);
   const events = EVENTS.filter(event => !eventEnded(event));
   const event = events[index];
+  const Graphic = { 'english-panel': GraduationCap, last100: BookOpen, together: Gift, timer: Timer }[event?.id] || Gift;
   const move = step => setIndex(value => (value + step + events.length) % events.length);
   const choosePreference = mode => {
     const next = preference === mode ? '' : mode;
@@ -194,6 +195,7 @@ export function EventHighlights({ onSelect = openEvents }) {
       touch.current = null;
     }}>
       <span className={`lsne-status is-${eventStatus(event)}`}>{EVENT_STATUS_LABELS[eventStatus(event)]}</span>
+      <div className="lsne-popup-graphic" aria-hidden="true"><Graphic size={68} strokeWidth={1.5} /><Sparkles className="lsne-popup-spark" size={24} strokeWidth={1.5} /></div>
       <div aria-live="polite" aria-atomic="true"><h3>{captions[event.id]?.[0] || event.title}</h3><p>{captions[event.id]?.[1] || event.summary}</p></div>
       <button type="button" className="lsne-popup-cta" onClick={() => onSelect(event.id)}>{event.timer ? '타이머 선택' : '자세히 보기'}<ArrowRight size={18} /></button>
     </section>
