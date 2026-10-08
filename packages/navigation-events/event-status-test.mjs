@@ -30,12 +30,14 @@ test('premium beta copy distinguishes recruitment, server eligibility and featur
  const panel=EVENTS[0];
  assert.equal(panel.title,'올인원 영어 학습실 프리미엄 평가단 100명 모집');
  assert.equal(panel.badge,'베타 · 평가단 모집');
- assert.ok(panel.conditions.includes('선정된 평가단만'));
+ assert.ok(panel.conditions.includes('신청 완료 즉시'));
+ assert.ok(panel.conditions.includes('선착순 100명 한정'));
+ assert.doesNotMatch(JSON.stringify(panel), /선정된 평가단만|신청 후 운영자 선정|선정 후 개별 안내/);
  assert.ok(panel.conditions.includes('공개 예시 체험은 누구나'));
  assert.ok(panel.serverDisclosure.includes('1개 이상이면 신청'));
  assert.doesNotMatch(JSON.stringify(panel), /8종 전체 소장 기준|접수 서버 확대 연결 준비 중/);
  assert.equal(panel.features.length,6);
- assert.equal(panel.features.find(f=>f.title==='AI 발음 분석').availability,'선정·권한 연결 후 이용');
+ assert.equal(panel.features.find(f=>f.title==='AI 발음 분석').availability,'이용 전 동의·횟수 제한 적용');
  assert.ok(panel.features.find(f=>f.title==='월간 AI 리포트').availability.includes('신규 발급 별도 안내'));
  assert.ok(panel.features.find(f=>f.title==='유창한 말하기').availability.includes('종합 분석 준비 중'));
  assert.equal(panel.cta,'프리미엄 평가단 신청하기');
