@@ -32,7 +32,8 @@ test('premium beta copy distinguishes recruitment, server eligibility and featur
  assert.equal(panel.badge,'베타 · 평가단 모집');
  assert.ok(panel.conditions.includes('선정된 평가단만'));
  assert.ok(panel.conditions.includes('공개 예시 체험은 누구나'));
- assert.ok(panel.serverDisclosure.includes('아직 8종 전체 소장 기준'));
+ assert.ok(panel.serverDisclosure.includes('1개 이상이면 신청'));
+ assert.doesNotMatch(JSON.stringify(panel), /8종 전체 소장 기준|접수 서버 확대 연결 준비 중/);
  assert.equal(panel.features.length,6);
  assert.equal(panel.features.find(f=>f.title==='AI 발음 분석').availability,'선정·권한 연결 후 이용');
  assert.ok(panel.features.find(f=>f.title==='월간 AI 리포트').availability.includes('신규 발급 별도 안내'));
