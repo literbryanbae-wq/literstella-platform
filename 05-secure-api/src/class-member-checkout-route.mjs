@@ -1,10 +1,12 @@
 import { classMemberCheckout } from './class-member-checkout.mjs';
+import { classCourseCheckout } from './class-course-checkout.mjs';
 
 const PREFIX = '/api/class-checkout/';
 export async function classMemberCheckoutRoute(req, env) {
   const path = new URL(req.url).pathname;
-  if (!path.startsWith(PREFIX)) return null;
-  const action = path.slice(PREFIX.length);
+  const course = path.match(/^\/api\/class-course-checkout\/([a-z0-9]+)\/([a-z]+)$/);
+  if (!path.startsWith(PREFIX) && !course) return null;
+  const action = course ? course[2] : path.slice(PREFIX.length);
   const origin = req.headers.get('Origin');
   const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim());
   const cors = { 'Vary': 'Origin', 'Cache-Control': 'no-store',
@@ -33,5 +35,6 @@ export async function classMemberCheckoutRoute(req, env) {
       Authorization: `Bearer ${bindings.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json', ...init.headers },
     signal: AbortSignal.timeout(10000),
   });
-  return classMemberCheckout(req, env, cors, action, { requireUser, sbFetch, json });
+  const deps={requireUser,sbFetch,json};
+  return course ? classCourseCheckout(req,env,cors,course[1],action,deps) : classMemberCheckout(req, env, cors, action, deps);
 }

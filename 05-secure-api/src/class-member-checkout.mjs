@@ -13,7 +13,7 @@ function purchaseTerms(env) {
   } catch { return null; }
 }
 
-export async function classMemberCheckout(req, env, cors, action, { requireUser, sbFetch, json }) {
+export async function classMemberCheckout(req, env, cors, action, { requireUser, sbFetch, json, productCode = 'class-stella-member-upgrade' }) {
   const reply = (body, status = 200) => json(body, status, { ...cors, 'Cache-Control': 'no-store' });
   if (req.method !== 'POST') return reply({ ok: false, error: 'method_not_allowed' }, 405);
   const rpc = async (name, args) => {
@@ -28,7 +28,7 @@ export async function classMemberCheckout(req, env, cors, action, { requireUser,
     return r.json();
   };
   const findOrders = async (filter) => {
-    const r = await sbFetch(env, `class_checkout_orders?${filter}&select=id,amount,payment_key,status&limit=1`);
+    const r = await sbFetch(env, `class_checkout_orders?${filter}&select=id,amount,payment_key,status,product_code&limit=1`);
     if (!r.ok) throw new Error('storage_unavailable');
     return r.json();
   };
@@ -72,14 +72,15 @@ export async function classMemberCheckout(req, env, cors, action, { requireUser,
       const q = await rpc('quote', { p_user_id: user.id });
       if (!publicEnabled && q.amount !== pilot?.amount) enabled = false;
       const [pending] = await findOrders(`user_id=eq.${encodeURIComponent(user.id)}&status=in.(confirming,partial_refund_review)&order=created_at.desc`);
-      return reply({ ...q, pendingOrder: pending ? { orderId: pending.id, status: pending.status } : null,
+      const pendingBook = pending?.product_code?.match(/^class-([a-z0-9]+)-lifetime$/)?.[1];
+      return reply({ ...q, pendingOrder: pending ? { orderId: pending.id, status: pending.status, checkoutPath: pendingBook ? `/purchase/course/${pendingBook}` : '/purchase/member' } : null,
         terms, checkoutEnabled: enabled, clientKey: enabled ? (env.TOSS_CLASS_CLIENT_KEY || CLIENT_KEY) : null });
     }
     const b = await req.json();
     if (action === 'status') {
       if (!ORDER_ID.test(b.orderId || '')) return reply({ ok: false, error: 'order_not_found' }, 404);
       const [order] = await findOrders(`id=eq.${encodeURIComponent(b.orderId)}&user_id=eq.${encodeURIComponent(user.id)}`);
-      if (!order) return reply({ ok: false, error: 'order_not_found' }, 404);
+      if (!order || order.product_code !== productCode) return reply({ ok: false, error: 'order_not_found' }, 404);
       if (!order.payment_key) return reply({ ok: false, error: 'payment_pending' }, 202);
       if (!env.TOSS_CLASS_SECRET_KEY) return reply({ ok: false, error: 'verification_pending' }, 503);
       // Recovery is GET-only at the provider: never approve a payment just by checking it.
@@ -99,6 +100,8 @@ export async function classMemberCheckout(req, env, cors, action, { requireUser,
     if (!ORDER_ID.test(b.orderId || '') || typeof b.paymentKey !== 'string' || !b.paymentKey || b.paymentKey.length > 200 || !Number.isSafeInteger(b.amount)) {
       return reply({ ok: false, error: 'bad_payment' }, 400);
     }
+    const [selected] = await findOrders(`id=eq.${encodeURIComponent(b.orderId)}&user_id=eq.${encodeURIComponent(user.id)}`);
+    if (!selected || selected.product_code !== productCode) return reply({ ok: false, error: 'order_not_found' }, 404);
     const order = await rpc('claim', { p_user_id: user.id, p_order_id: b.orderId, p_payment_key: b.paymentKey, p_amount: b.amount });
     if (!order.ok) return reply(order, 409);
     // Repeated returns use a fresh provider GET and can never revive canceled grants.

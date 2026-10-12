@@ -17,7 +17,9 @@ export function renderCheckoutEmail(order,payment,audience,env) {
  const method=payment.easyPay?.provider||payment.method||'결제';
  const courses=order.missing_books.map(x=>NAMES[x]||x).join(', ');
  const subject=admin?`[리터스텔라] 결제 완료 · ${won(order.amount)}`:'[리터스텔라] 결제 완료 · 수강을 시작해 주세요';
- const rows=[['상품','올인원 평생소장 · 회원 전환'],['결제 금액',won(order.amount)],['기존 소장 할인',won(398000-order.amount)],['결제수단',method],['결제일시',at+' (한국시간)'],['주문번호',order.id],['수강 계정',order.email]];
+ const book=order.product_code?.match(/^class-(\w+)-lifetime$/)?.[1];
+ if(book&&!NAMES[book])throw Error('mail_configuration');
+ const rows=[['상품',book?`${NAMES[book]} · 평생소장`:'올인원 평생소장 · 회원 전환'],['결제 금액',won(order.amount)],...(!book?[['기존 소장 할인',won(398000-order.amount)]]:[]),['결제수단',method],['결제일시',at+' (한국시간)'],['주문번호',order.id],['수강 계정',order.email]];
  if(admin)rows.push(['연결 결과','수강권 연결 완료'],['추가 연결 강의',courses]);
  const button=(url,label)=>`<a href="${escape(url)}" style="display:inline-block;background:#c8a84b;color:#161b25;padding:13px 20px;border-radius:6px;text-decoration:none;font-weight:bold;">${label}</a>`;
  const body=`<h1 style="font-size:22px;line-height:1.4;margin:0 0 16px;word-break:keep-all;">${admin?'결제·수강 연결 완료':'수강권이 열렸어요'}</h1>`+

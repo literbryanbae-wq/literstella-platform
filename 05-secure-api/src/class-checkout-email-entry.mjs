@@ -13,7 +13,7 @@ export default {
    }catch{return new Response(JSON.stringify({error:'mail_status_unavailable'}),{status:503,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});}
   }
   const response=await live.fetch(req,env,ctx);
-  if(req.method==='POST'&&/^\/api\/class-checkout\/(confirm|status|webhook)$/.test(path)&&response.ok){
+  if(req.method==='POST'&&/^\/api\/(class-checkout|class-course-checkout\/[a-z0-9]+)\/(confirm|status|webhook)$/.test(path)&&response.ok){
    const result=await response.clone().json().catch(()=>null);
    if(result?.status==='paid'&&result.granted===true)ctx.waitUntil(processCheckoutEmails(env,result.orderId||null));
   }

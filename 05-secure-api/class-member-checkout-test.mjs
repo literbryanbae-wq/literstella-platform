@@ -17,6 +17,7 @@ grant usage on schema public,auth to service_role;
 grant select on public.class_redemptions,public.stella_upgrade_requests to service_role;
 grant select,insert,update,delete on public.class_verifications to service_role;`);
 await db.exec(await readFile(new URL('./supabase/migrations/20261012100801_class_member_checkout.sql',import.meta.url),'utf8'));
+if(process.env.CLASS_COURSE_SCHEMA_TEST)await db.exec(await readFile(new URL('./supabase/migrations/20261012170322_class_course_checkout.sql',import.meta.url),'utf8'));
 const rpc = async (name,args) => {
   if(name==='prepare' && args.length===2) args=[...args,'test-terms-v1','https://class-new.literstella.co.kr/test-terms'];
   return (await db.query(`select public.class_checkout_${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) as data`,args)).rows[0].data;
