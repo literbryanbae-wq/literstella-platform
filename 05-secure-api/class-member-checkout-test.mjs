@@ -208,5 +208,35 @@ try {
   const newTerms=await rpc('prepare',[termsUser.id,348000,'test-terms-v2',env.CLASS_MEMBER_CHECKOUT_TERMS_URL]);
   check(newTerms.orderId!==oldTerms.orderId);
   check((await db.query('select status,terms_version from class_checkout_orders where id=$1',[oldTerms.orderId])).rows[0].status==='expired');
+  auth=await member(1,60);
+  const pilotEnv={...env,CLASS_MEMBER_CHECKOUT_ENABLED:'false',CLASS_MEMBER_CHECKOUT_PILOT:{
+    userId:auth.id,amount:348000,expiresAt:new Date(Date.now()+3600000).toISOString()}};
+  check((await call('quote',{},pilotEnv)).body.checkoutEnabled===true);
+  const purchase={expectedAmount:348000,acceptedTermsVersion:'test-terms-v1'};
+  check((await call('prepare',{...purchase,expectedAmount:100},pilotEnv)).body.error==='amount_mismatch');
+  for(const pilot of [undefined,{}, {...pilotEnv.CLASS_MEMBER_CHECKOUT_PILOT,userId:members[0].id},
+    {...pilotEnv.CLASS_MEMBER_CHECKOUT_PILOT,expiresAt:'invalid'},
+    {...pilotEnv.CLASS_MEMBER_CHECKOUT_PILOT,expiresAt:new Date(0).toISOString()},
+    {...pilotEnv.CLASS_MEMBER_CHECKOUT_PILOT,amount:'348000'}]) {
+    const closed={...pilotEnv,CLASS_MEMBER_CHECKOUT_PILOT:pilot};
+    check((await call('quote',{},closed)).body.checkoutEnabled===false);
+    check((await call('prepare',{...purchase,userId:auth.id},closed)).body.error==='checkout_closed');
+  }
+  check((await call('quote',{}, {...pilotEnv,TOSS_CLASS_SECRET_KEY:''})).body.checkoutEnabled===false);
+  check((await call('quote',{}, {...pilotEnv,CLASS_MEMBER_CHECKOUT_TERMS_URL:''})).body.checkoutEnabled===false);
+  check((await call('quote',{}, {...pilotEnv,CLASS_MEMBER_CHECKOUT_PILOT:{...pilotEnv.CLASS_MEMBER_CHECKOUT_PILOT,amount:100}})).body.checkoutEnabled===false);
+  const pilotOrder=(await call('prepare',purchase,pilotEnv)).body;
+  check(pilotOrder.ok && pilotOrder.amount===348000);
+  check((await call('prepare',purchase,pilotEnv)).body.orderId===pilotOrder.orderId);
+  providerOrder=pilotOrder.orderId; providerAmount=348000; providerKey='pilot-key'; providerStatus='IN_PROGRESS';
+  const pilotPayload={orderId:providerOrder,paymentKey:providerKey,amount:providerAmount};
+  const pilotExpired={...pilotEnv,CLASS_MEMBER_CHECKOUT_PILOT:{...pilotEnv.CLASS_MEMBER_CHECKOUT_PILOT,expiresAt:new Date(0).toISOString()}};
+  check((await call('confirm',pilotPayload,pilotExpired)).body.granted===true);
+  check((await call('quote',{},pilotEnv)).body.checkoutEnabled===false);
+  providerStatus='CANCELED';
+  check((await call('webhook',{data:pilotPayload},pilotExpired)).body.status==='canceled');
+  check((await call('prepare',purchase,pilotEnv)).body.error==='checkout_closed');
+  check((await call('quote',{},pilotEnv)).body.checkoutEnabled===false);
+  check((await db.query('select book_code from class_verifications where email=$1',[auth.email])).rows.map(r=>r.book_code).join()==='kidari');
 } finally {globalThis.fetch=originalFetch;await db.close();}
 console.log(`class-member-checkout: ${checks} checks passed (local PostgreSQL + mocked provider; no live writes)`);

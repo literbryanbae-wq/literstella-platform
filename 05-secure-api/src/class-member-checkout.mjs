@@ -57,9 +57,20 @@ export async function classMemberCheckout(req, env, cors, action, { requireUser,
     if (!user?.id || !user.emailConfirmed) return reply({ ok: false, error: 'login_required' }, 401);
     if (!['quote','prepare','confirm','status'].includes(action)) return reply({ ok: false, error: 'not_found' }, 404);
     const terms = purchaseTerms(env);
-    const enabled = env.CLASS_MEMBER_CHECKOUT_ENABLED === 'true' && !!env.TOSS_CLASS_SECRET_KEY && !!terms;
+    const publicEnabled = env.CLASS_MEMBER_CHECKOUT_ENABLED === 'true';
+    const pilot = env.CLASS_MEMBER_CHECKOUT_PILOT;
+    const pilotAllowed = pilot && user.id === pilot.userId &&
+      Number.isSafeInteger(pilot.amount) && pilot.amount > 0 &&
+      Number.isFinite(Date.parse(pilot.expiresAt)) && Date.now() < Date.parse(pilot.expiresAt);
+    let enabled = (publicEnabled || !!pilotAllowed) && !!env.TOSS_CLASS_SECRET_KEY && !!terms;
+    // A private rehearsal never opens sales globally or permits another payment after refund.
+    if (!publicEnabled && enabled && ['quote', 'prepare'].includes(action)) {
+      const [previous] = await findOrders(`user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc`);
+      if (previous && (previous.status !== 'ready' || previous.payment_key)) enabled = false;
+    }
     if (action === 'quote') {
       const q = await rpc('quote', { p_user_id: user.id });
+      if (!publicEnabled && q.amount !== pilot?.amount) enabled = false;
       const [pending] = await findOrders(`user_id=eq.${encodeURIComponent(user.id)}&status=in.(confirming,partial_refund_review)&order=created_at.desc`);
       return reply({ ...q, pendingOrder: pending ? { orderId: pending.id, status: pending.status } : null,
         terms, checkoutEnabled: enabled, clientKey: enabled ? (env.TOSS_CLASS_CLIENT_KEY || CLIENT_KEY) : null });
@@ -79,6 +90,7 @@ export async function classMemberCheckout(req, env, cors, action, { requireUser,
       if (!enabled) return reply({ ok: false, error: 'checkout_closed' }, 503);
       if (b.acceptedTermsVersion !== terms.version) return reply({ ok: false, error: 'terms_changed' }, 409);
       if (!Number.isSafeInteger(b.expectedAmount)) return reply({ ok: false, error: 'amount_mismatch' }, 400);
+      if (!publicEnabled && b.expectedAmount !== pilot.amount) return reply({ ok: false, error: 'amount_mismatch' }, 400);
       const result = await rpc('prepare', { p_user_id: user.id, p_expected_amount: b.expectedAmount,
         p_terms_version: terms.version, p_terms_url: terms.url });
       return reply(result, result.ok ? 200 : 409);

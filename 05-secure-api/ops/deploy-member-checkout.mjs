@@ -39,7 +39,7 @@ const manifest = s => ({ settingsHash: hash(JSON.stringify(s.settings)), deploym
   modules: s.modules.map(m => ({ name: m.name, type: m.type, hash: hash(m.bytes) })).sort((a,b) => a.name.localeCompare(b.name)) });
 const current = await state();
 const entry = 'class-member-checkout-entry.mjs';
-if (!process.argv.includes('--deploy')) {
+if (!process.argv.includes('--deploy') && !process.argv.includes('--deploy-pilot')) {
   await mkdir(root, { recursive: true });
   for (const m of current.modules) {
     const target = new URL('snapshot/' + m.name, root);
@@ -48,6 +48,36 @@ if (!process.argv.includes('--deploy')) {
   }
   await writeFile(new URL('manifest.json', root), JSON.stringify(manifest(current), null, 2));
   console.log(JSON.stringify({ ...manifest(current), bindings: current.settings.bindings.map(b => ({ name: b.name, type: b.type })) }));
+} else if (process.argv.includes('--deploy-pilot')) {
+  const saved = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
+  if (JSON.stringify(manifest(current)) !== JSON.stringify(saved)) throw new Error('Live changed; review a fresh snapshot');
+  if (current.main !== entry || current.modules.length !== 6) throw new Error('Unexpected live entry/modules');
+  if (current.settings.bindings.some(b => b.name === 'CLASS_MEMBER_CHECKOUT_ENABLED' && b.text === 'true')) throw new Error('Public sales unexpectedly open');
+  const pilot = { userId: process.env.CHECKOUT_PILOT_USER_ID, amount: Number(process.env.CHECKOUT_PILOT_AMOUNT), expiresAt: process.env.CHECKOUT_PILOT_EXPIRES_AT };
+  const remaining = Date.parse(pilot.expiresAt) - Date.now();
+  if (!/^[a-f0-9-]{36}$/.test(pilot.userId || '') || pilot.amount !== 348000 || !(remaining > 0 && remaining <= 7200000)) throw new Error('Invalid approved pilot scope');
+  const priorEntry = current.modules.find(m => m.name === entry).bytes.toString('utf8');
+  const anchor = 'const checkoutEnv = { ...env,';
+  if (!priorEntry.includes(anchor) || priorEntry.includes('CLASS_MEMBER_CHECKOUT_PILOT')) throw new Error('Unexpected entry contents');
+  const replacements = new Map([
+    [entry, Buffer.from(priorEntry.replace(anchor, `${anchor}\n    CLASS_MEMBER_CHECKOUT_PILOT: ${JSON.stringify(pilot)},`))],
+    ['class-member-checkout.mjs', await readFile(new URL('../src/class-member-checkout.mjs', import.meta.url))],
+  ]);
+  const expected = current.modules.map(m => ({ ...m, bytes: replacements.get(m.name) || m.bytes }));
+  const form = new FormData();
+  form.set('metadata', JSON.stringify({ main_module: current.main }));
+  for (const m of expected) form.set(m.name, new Blob([m.bytes], { type: m.type }), m.name);
+  const response = await cf('/content', { method: 'PUT', body: form });
+  const body = await response.text();
+  let result;
+  try { result = JSON.parse(body); } catch { throw new Error(`Pilot upload outcome unknown (HTTP ${response.status}); inspect live, do not retry`); }
+  if (!response.ok || !result.success) throw new Error(`Pilot upload HTTP ${response.status}; inspect live before retry`);
+  const after = await state();
+  for (const m of expected) if (hash(after.modules.find(n => n.name === m.name)?.bytes || '') !== hash(m.bytes)) throw new Error('Module differs');
+  if (JSON.stringify(after.settings.bindings) !== JSON.stringify(current.settings.bindings) || after.settings.compatibility_date !== current.settings.compatibility_date) throw new Error('Runtime/bindings changed');
+  await writeFile(new URL('deployed.json', root), JSON.stringify(manifest(after), null, 2));
+  await writeFile(new URL('pilot-scope.json', root), JSON.stringify(pilot, null, 2));
+  console.log(JSON.stringify({ deployment: after.deployment, preservedModules: 4, bindingsUnchanged: true, publicSales: false, pilotExpiresAt: pilot.expiresAt }));
 } else {
   const saved = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
   if (JSON.stringify(manifest(current)) !== JSON.stringify(saved)) throw new Error('Live changed; take a new reviewed snapshot');
