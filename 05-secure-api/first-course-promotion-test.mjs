@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {englishPremiumStatus} from './src/growth-panel-service.mjs';
+import {classCourseCheckout} from './src/class-course-checkout.mjs';
 const {PGlite}=await import(pathToFileURL(process.env.PGLITE_MODULE).href);
 const db=new PGlite();let checks=0,seq=0;
 const check=(v,m)=>{assert.ok(v,m);checks++;};
@@ -74,5 +75,18 @@ try{
  await db.query('insert into users(auth_uid,email) values($1,$2)',[canceledDeferred.id,canceledDeferred.email]);
  check(await balance(canceledDeferred)===0,'refund before profile cannot grant late points');
  const premium=await englishPremiumStatus(new Request('https://example.test'),{}, {member:{firstCoursePremium:true}});check(premium.eligible===true&&premium.source==='ownership'&&premium.entitlement==='first-course-beta','existing English client contract');
+ const apiUser=await user();let forwarded;
+ const apiEnv={CLASS_COURSE_CHECKOUT_ENABLED:'true',TOSS_CLASS_SECRET_KEY:'fake',CLASS_COURSE_CHECKOUT_TERMS_VERSION:'local-v1',CLASS_COURSE_CHECKOUT_TERMS_URL:'https://challenge.literstella.co.kr/course-terms'};
+ const apiDeps={requireUser:async()=>({...apiUser,emailConfirmed:true}),json:(b,s,h)=>Response.json(b,{status:s,headers:h}),sbFetch:async(_e,path,init)=>{
+  if(!path.startsWith('rpc/'))return Response.json([]);
+  const a=JSON.parse(init.body),name=path.slice(4);
+  if(name==='class_course_checkout_quote')return Response.json(await rpc(name,[a.p_user_id,a.p_book_code]));
+  assert.equal(name,'class_course_checkout_prepare');forwarded=a.p_promotion_version;
+  return Response.json(await rpc(name,[a.p_user_id,a.p_book_code,a.p_expected_amount,a.p_terms_version,a.p_terms_url,a.p_promotion_version]));
+ }};
+ const apiPrepare=async(version)=>{const req=new Request('https://example.test',{method:'POST',body:JSON.stringify({expectedAmount:39000,acceptedTermsVersion:'local-v1',acceptedPromotionVersion:version})});return (await classCourseCheckout(req,apiEnv,{},'kidari','prepare',apiDeps)).json();};
+ check((await apiPrepare()).error==='terms_changed','API missing promotion consent rejected');
+ check((await apiPrepare('first-course-2026-v1')).ok,'API promotion order accepted');
+ check(forwarded==='first-course-2026-v1','API forwards exact consent version');
  console.log(`First-course promotion: ${checks} checks PASS (local PostgreSQL, no production writes)`);
 }finally{await db.close();}
