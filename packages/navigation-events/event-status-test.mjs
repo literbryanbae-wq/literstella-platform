@@ -21,13 +21,13 @@ test('status has exclusive active, always and ended categories',()=>{
  assert.equal(eventStatus({status:'always'},now),'always');
  assert.equal(Object.keys(EVENT_STATUS_LABELS).length,3);
 });
-test('recruitment stays first and preserves the existing application destination',()=>{
- assert.equal(EVENTS[0].id,'english-panel');
- assert.equal(EVENTS[0].href,'https://english.literstella.co.kr/growth-lab?preview=1&page=invitation#gi-application');
+test('first course leads and recruitment preserves the existing application destination',()=>{
+ assert.equal(EVENTS[0].id,'first-course');
+ assert.equal(EVENTS.find(e=>e.id==='english-panel').href,'https://english.literstella.co.kr/growth-lab?preview=1&page=invitation#gi-application');
  assert.equal(EVENTS.find(e=>e.timer).id,'timer');
 });
 test('premium beta copy distinguishes recruitment, server eligibility and feature availability',()=>{
- const panel=EVENTS[0];
+ const panel=EVENTS.find(e=>e.id==='english-panel');
  assert.equal(panel.title,'올인원 영어 학습실 프리미엄 평가단 100명 모집');
  assert.equal(panel.badge,'베타 · 평가단 모집');
  assert.ok(panel.conditions.includes('신청 완료 즉시'));

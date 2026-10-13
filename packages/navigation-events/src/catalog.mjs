@@ -2,6 +2,17 @@ export const KAKAO_URL = 'https://pf.kakao.com/_xkxdZxeb/chat';
 export const APP_NAMES = { read: '영어 독서 진단', class: '클래식 원서 강독', challenge: '야나완 챌린지', diary: '원서 다이어리', english: '올인원 영어 학습실' };
 export const APP_HOME = { read: '/', class: '/classes', challenge: '/', diary: '/?mode=diary', english: '/growth-lab?preview=1&page=start' };
 export const EVENTS = Object.freeze([
+  { id: 'first-course', title: '첫 강독, 30,000원 할인', summary: '첫 유료 수강을 시작하는 회원을 위한 세 가지 혜택', art: 'first-course-reading-desk', asset: 'first-course-reading-desk.webp', focal: '78%', badge: '첫 수강 혜택 3종', end: '2026-12-31', period: '2026. 12. 31.까지 · 최초 유료 수강 1회', cta: '대상 강독과 혜택 보기', href: 'https://class-new.literstella.co.kr/first-course',
+    conditions: '리터스텔라 강독을 처음 유료 구매하는 회원 대상입니다. 구 클래스 사이트 구매 이력도 포함하며, 기존 구매 회원은 제외합니다. 새 계정 가입만으로 첫 구매 혜택이 다시 생기지 않습니다.',
+    facts: [['기간', '2026년 12월 31일 23:59까지 · 한국 시간'], ['참여 대상', '구·신 클래스 사이트를 통틀어 강독 첫 유료 구매 회원'], ['할인', '대상 강독 7종 중 한 편 30,000원 · 첫 구매 1회'], ['수강 기간', '구매한 강의만 평생 무제한 수강 · 수강 이용 조건 적용']],
+    sections: [
+      { title: '첫 수강 혜택 3종', rows: [['첫 강독 할인', '쿠폰 없이 30,000원 자동 할인'], ['올인원 영어 학습실', '학습실 이용권 · 프리미엄 기능은 베타 기간 동안'], ['야나완 영어 챌린지', '결제 완료 시 300P 1회 추가 지급 · 웰컴 포인트와 별도']], note: '베타 종료일은 아직 정해지지 않았으며 기능별 이용 한도는 적용됩니다. 챌린지를 처음 이용한다면 구매한 계정으로 프로필을 연결할 때 포인트가 반영됩니다. 포인트 사용은 챌린지 이용 조건을 따릅니다.' },
+      { title: '올인원 영어 학습실 이용', body: '강독 구매 계정으로 학습실을 이용하세요. 기존 학습실 이벤트와 이용 안내에서 프리미엄 기능을 확인할 수 있습니다.', note: '프리미엄 기능은 베타 기간 동안 이용할 수 있으며, 베타 종료일은 추후 안내합니다.', link: { label: '기존 학습실 이벤트 안내', href: '/events/english-panel' } },
+      { title: '대상 강독', body: '키다리 아저씨, 빨강머리 앤, 오만과 편견, 작은 아씨들 파트1·파트2, 위대한 개츠비, 셜록 홈즈.', note: '핵심 이론·묶음·기존 회원 올인원 전환 상품은 할인 대상이 아닙니다. 실물 원서·워크북 배송은 포함하지 않습니다.' },
+      { title: '참여 전 확인해 주세요', body: '구 사이트에서 구매한 적이 있다면 기존 계정으로 수강을 연결해 주세요. 다른 이메일로 다시 가입해도 최초 구매 조건은 바뀌지 않습니다.', note: '구매 기록이 확인되지 않거나 선물·무료 수강 이력만 있는 경우에는 확인 후 안내합니다.' },
+      { title: '취소·환불 시 혜택', body: '전액 환불 시 이 주문으로 받은 학습실 베타 프리미엄과 이벤트 300P를 회수합니다. 기존에 소장한 수강권과 별도로 받은 프리미엄 권한은 유지합니다.', note: '포인트를 이미 사용했다면 잔액에서 차감되어 음수가 될 수 있습니다. 부분 환불은 개별 검토하며 환불금에서 포인트를 임의로 현금 공제하지 않습니다. 취소 후 이벤트 할인 재사용은 불가합니다.', link: { label: '구매·환불 안내', href: 'https://class-new.literstella.co.kr/refund' } },
+    ],
+    notice: '로그인 후 주문서에서 실제 적용 금액을 확인하세요. 구매 이력이 불명확하면 자동 할인하지 않으며 카카오 채널에서 확인을 도와드립니다. 실물 원서·워크북 배송은 포함하지 않습니다.' },
   { id: 'english-panel', title: '올인원 영어 학습실 프리미엄 평가단 100명 모집', summary: '강독 수업을 1개 이상 소장하고 계신가요? 프리미엄 평가단에 신청하고, 새로운 영어 학습 기능을 함께 경험해 보세요.', art: 'service-english-learning', focal: 'center', badge: '베타 · 평가단 모집', period: '선착순 100명 한정 · 신청 완료 즉시 이용', cta: '프리미엄 평가단 신청하기', detailCta: '프리미엄 혜택 자세히 보기', href: 'https://english.literstella.co.kr/growth-lab?preview=1&page=invitation#gi-application',
     conditions: '강독 수업 1개 이상 소장 회원 대상, 선착순 100명 한정입니다. 신청 완료 즉시 프리미엄 서비스를 이용할 수 있습니다. 별도 선정 대기는 없습니다. 공개 예시 체험은 누구나 가능합니다.',
     serverDisclosure: '연결된 원서 강독 수업이 1개 이상이면 신청할 수 있습니다. 서버가 남은 정원을 확인해 신청과 프리미엄 권한을 함께 연결합니다.',

@@ -5,13 +5,19 @@ import { EVENTS, NETWORK, eventEnded, eventRoute, eventPath, safeReturn, dayKey,
 test('shared controls retain a 48px touch target',()=>{
   const css=readFileSync(new URL('./src/navigation.css',import.meta.url),'utf8');
   for(const selector of ['.lsne-buttons button','.lsne-row','.lsne-brand','.lsne-back','.lsne-filters button','.lsne-help a','.lsne-text-link']){
-    const rule=css.slice(css.indexOf(selector+'{')).split('}')[0];
+    const rule=css.split('}').find(block=>block.trim().startsWith(selector+'{')) || '';
     assert.ok(rule.includes('min-height:48px'),selector);
   }
   assert.match(css,/\.lsne-close\{width:48px;height:48px/);
 });
-test('exactly four distinct events with conservative public details',()=>{
-  assert.equal(EVENTS.length,4); assert.equal(new Set(EVENTS.map(e=>e.id)).size,4);
+
+test('portal menu colors follow the layer even without a body dark class',()=>{
+  const css=readFileSync(new URL('./src/navigation.css',import.meta.url),'utf8');
+  assert.ok(css.includes('.lsne-layer[data-theme=dark] .ls-service-menu{--ls-text:#fff8ec;'));
+  assert.ok(!css.includes('.is-menu-card'));
+});
+test('five distinct events with conservative public details',()=>{
+  assert.equal(EVENTS.length,5); assert.equal(new Set(EVENTS.map(e=>e.id)).size,5);
   EVENTS.forEach(e=>{assert.ok(e.facts.length);assert.ok(e.notice);assert.ok(e.art);assert.ok(e.timer||new URL(e.href).protocol==='https:');});
 });
 test('Korean text keeps words together in pages, menus and campaign tiles with an overflow fallback',()=>{
@@ -20,9 +26,9 @@ test('Korean text keeps words together in pages, menus and campaign tiles with a
 });
 test('Korean day boundary and deadlines',()=>{
   assert.equal(dayKey(new Date('2026-09-23T15:00:00Z')),'2026-09-24');
-  assert.equal(eventEnded(EVENTS[0],new Date('2026-09-23T14:59:59Z')),false);
-  assert.equal(eventEnded(EVENTS[0],new Date('2026-09-23T15:00:00Z')),true);
-  assert.equal(eventEnded(EVENTS[3],new Date('2030-01-01')),false);
+  assert.equal(eventEnded({end:'2026-09-23'},new Date('2026-09-23T14:59:59Z')),false);
+  assert.equal(eventEnded({end:'2026-09-23'},new Date('2026-09-23T15:00:00Z')),true);
+  assert.equal(eventEnded(EVENTS.find(e=>e.timer),new Date('2030-01-01')),false);
 });
 test('deep link routing rejects malformed and unknown paths gracefully',()=>{
   assert.deepEqual(eventRoute('/events'),{id:''});assert.deepEqual(eventRoute('/events/timer'),{id:'timer'});

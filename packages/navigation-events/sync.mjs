@@ -9,7 +9,7 @@ const target = resolve(process.argv[2]);
 const hashes = {};
 mkdirSync(resolve(target,'scripts'),{recursive:true});
 copyFileSync(resolve(base,'verify.mjs'),resolve(target,'scripts/navigation-events-verify.mjs'));
-for (const name of ['catalog.mjs','NavigationHub.jsx','navigation.css','popup-preferences.mjs']) {
+for (const name of ['catalog.mjs','NavigationHub.jsx','navigation.css','popup-preferences.mjs','HeroFilm.jsx','hero-film.css']) {
   const file = `src/core/navigation-events/${name}`;
   mkdirSync(dirname(resolve(target,file)),{recursive:true});
   const bytes = readFileSync(resolve(base,'src',name));
@@ -17,12 +17,20 @@ for (const name of ['catalog.mjs','NavigationHub.jsx','navigation.css','popup-pr
   hashes[file] = createHash('sha256').update(bytes.toString().replace(/\r\n/g,'\n')).digest('hex');
 }
 for (const event of EVENTS) {
-  const file = `public/navigation-events/${event.art}-day.webp`;
+  const file = `public/navigation-events/${event.asset || `${event.art}-day.webp`}`;
   mkdirSync(dirname(resolve(target,file)),{recursive:true});
-  copyFileSync(resolve(base,'../service-discovery/assets',`${event.art}-day.webp`),resolve(target,file));
+  copyFileSync(event.asset ? resolve(base,'assets',event.asset) : resolve(base,'../service-discovery/assets',`${event.art}-day.webp`),resolve(target,file));
   hashes[file] = createHash('sha256').update(readFileSync(resolve(target,file))).digest('hex');
 }
 const logo = 'public/navigation-events/logo-literstella-en.png';
+for (const name of ['first-course-reading-desk.webp', 'first-course-tea.webp', 'first-course-reader.webp', 'first-course-tea-thumb.webp', 'first-course-reader-thumb.webp']) {
+  const file = `public/navigation-events/${name}`;
+  copyFileSync(resolve(base, 'assets', name), resolve(target, file));
+  hashes[file] = createHash('sha256').update(readFileSync(resolve(target, file))).digest('hex');
+}
+const film = 'public/navigation-events/first-course-reading-film.mp4';
+copyFileSync(resolve(base,'assets/first-course-reading-film.mp4'),resolve(target,film));
+hashes[film] = createHash('sha256').update(readFileSync(resolve(target,film))).digest('hex');
 copyFileSync(resolve(base,'assets/logo-literstella-en.png'),resolve(target,logo));
 hashes[logo] = createHash('sha256').update(readFileSync(resolve(target,logo))).digest('hex');
 const companion = 'public/navigation-events/event-companions.png';
