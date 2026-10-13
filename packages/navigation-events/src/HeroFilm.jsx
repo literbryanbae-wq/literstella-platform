@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import './hero-film.css';
 
-export default function HeroFilm() {
+export default function HeroFilm({ src = '/navigation-events/first-course-reading-film.mp4', poster = '/navigation-events/first-course-reading-desk.webp' }) {
   const video = useRef(null);
   const frame = useRef(null);
   const [wanted, setWanted] = useState(false);
@@ -45,8 +45,8 @@ export default function HeroFilm() {
 
   return <>
     <div className="ls-hero-film" ref={frame} aria-hidden="true">
-      <img src="/navigation-events/first-course-reading-desk.webp" alt="" width="1672" height="941" fetchPriority="high" />
-      <video ref={video} src={loaded ? '/navigation-events/first-course-reading-film.mp4' : undefined}
+      <img src={poster} alt="" width="1672" height="941" fetchPriority="high" />
+      <video ref={video} src={loaded ? src : undefined}
         muted loop playsInline preload="none" tabIndex={-1} className={ready ? 'is-ready' : ''}
         onPlaying={() => { setReady(true); setPlaying(true); }} onPause={() => setPlaying(false)}
         onError={() => { setReady(false); setPlaying(false); setWanted(false); }} />
