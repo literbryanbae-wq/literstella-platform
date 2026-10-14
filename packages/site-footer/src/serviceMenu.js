@@ -54,7 +54,7 @@ export const SERVICE_MENU = [
     emoji: '🎓',
     label: '클래식 원서 강독',
     sub: '평생 소장 원서 수업',
-    href: 'https://class-new.literstella.co.kr/classes',
+    href: 'https://class-new.literstella.co.kr/entry',
   },
   {
     key: 'partner',

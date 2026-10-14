@@ -81,7 +81,7 @@ export const NETWORK = Object.freeze([
   ['english', '올인원 영어 학습실', 'https://english.literstella.co.kr/growth-lab?preview=1&page=invitation'],
   ['diagnosis', '3분 영어 진단', 'https://read.literstella.co.kr/#diagnosis'],
   ['reader', '원서 리더', 'https://challenge.literstella.co.kr/?read=902'],
-  ['class', '클래식 원서 강독', 'https://class-new.literstella.co.kr/classes'],
+  ['class', '클래식 원서 강독', 'https://class-new.literstella.co.kr/entry'],
   ['challenge', '야나완 챌린지', 'https://challenge.literstella.co.kr/'],
   ['diary', '원서 다이어리', 'https://challenge.literstella.co.kr/?mode=diary'],
   ['lyra', '리딩메이트 Lyra', 'https://challenge.literstella.co.kr/?tool=lyra'],
