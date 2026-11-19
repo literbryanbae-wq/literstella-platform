@@ -48,13 +48,18 @@ assert.deepEqual(
   entitlementKeysFor(CONTENT_SURFACE.AI_LECTURE, 'oz', 6),
   ['lecture:oz:6', 'story:oz:2'],
 );
-const OZ_CHAPTER = [null, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6];
-for (let n = 1; n <= 26; n += 1) {
+// OZ_CHAPTER = 클래스 public/stella/oz.json 의 chapter 칸 사본(강 1~44) — 두 표가 갈리면 여기서 걸린다.
+//   27~44강(7~10장)은 팩토리 2026-11-19 납품분. 🔴 10장은 계획 5강인데 45강이 아직 없다(41~44만).
+const OZ_CHAPTER = [null, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6,
+  7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 9, 9, 9, 9, 10, 10, 10, 10];
+for (let n = 1; n <= 44; n += 1) {
   assert.equal(storyEpisodeForLecture('oz', n), OZ_CHAPTER[n], `oz ${n}강`);
 }
-// 표에 없는 강은 스토리를 열지 않는다(27강~ 은 표를 늘린 뒤 판다).
-assert.equal(storyEpisodeForLecture('oz', 27), null);
-assert.deepEqual(entitlementKeysFor(CONTENT_SURFACE.AI_LECTURE, 'oz', 27), ['lecture:oz:27']);
+// 41~44강(10장)을 사면 10편이 함께 열린다 — 45강이 없어도 스토리 편은 그 장 이야기를 완결해 들려준다.
+assert.deepEqual(entitlementKeysFor(CONTENT_SURFACE.AI_LECTURE, 'oz', 41), ['lecture:oz:41', 'story:oz:10']);
+// 🔴 표에 없는 강은 그대로 스토리를 열지 않는다(fail-closed) — 45강은 아직 제작 전이다.
+assert.equal(storyEpisodeForLecture('oz', 45), null);
+assert.deepEqual(entitlementKeysFor(CONTENT_SURFACE.AI_LECTURE, 'oz', 45), ['lecture:oz:45']);
 // 어린 왕자 = 오즈처럼 강의가 그 장 스토리를 함께 연다(운영자 2026-11-10). 6강 = 2편 · 91강 = 26편.
 //   LP_CLASS = 클래스 앱 stellaLectures.js 90005 storyMap 사본(강 1~91 순서) — 두 표가 갈리면 여기서 걸린다.
 const LP_CLASS = [1,1,1,1,2,2,2,2,3,3,4,4,4,4,5,5,5,6,6,7,7,7,7,8,8,8,8,8,9,9,10,10,10,10,10,10,10,11,11,11,12,12,12,12,12,13,13,13,13,14,14,14,14,14,15,16,16,16,17,17,18,19,19,19,19,19,20,20,21,21,21,22,22,22,22,23,23,23,23,24,24,24,25,25,25,25,25,25,25,26,26];
@@ -83,7 +88,11 @@ assert.equal(oz(6, { hasStoryAccess: true }).reason, 'story_to_ai_upgrade');
 assert.equal(oz(6, { hasStoryAccess: true }).payablePoints, 5);
 assert.equal(oz(7, { hasStoryAccess: true, storyCreditUsed: true }).reason, 'point_unlock');
 assert.equal(oz(7, { hasStoryAccess: true, storyCreditUsed: true }).payablePoints, 10);
-assert.equal(oz(27, { hasStoryAccess: true }).payablePoints, 10, '표에 없는 강은 차액 할인 없음');
+// 🔴 이 단언의 뜻 = '표에 없는 강은 차액 할인이 없다'. 27강이 표에 들어왔으니(2026-11-19) 아직 표 밖인 45강에서 잰다.
+assert.equal(oz(45, { hasStoryAccess: true }).payablePoints, 10, '표에 없는 강은 차액 할인 없음');
+// 27강은 이제 7장 스토리를 함께 열므로, 그 편을 이미 가진 분은 차액만 낸다(6강과 같은 규칙).
+assert.equal(oz(27, { hasStoryAccess: true }).reason, 'story_to_ai_upgrade');
+assert.equal(oz(27, { hasStoryAccess: true }).payablePoints, 5);
 assert.equal(oz(23, { hasStoryAccess: true }).reason, 'story_to_ai_upgrade', '23강 = 6장 — 스토리 6편을 산 분은 차액 할인');
 assert.equal(quoteContentItem({
   surface: CONTENT_SURFACE.AI_LECTURE, book: 'littleprince', episodeNo: 6, ownedCount: 0, hasStoryAccess: true,
