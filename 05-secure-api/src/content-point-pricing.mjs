@@ -13,11 +13,16 @@ export const CONTENT_SURFACE = Object.freeze({
   WORKBOOK: 'workbook',
   DOWNLOAD: 'download',
   NEWSLETTER: 'newsletter',
+  // 원서 리더의 장(chapter) — 강독이 없는 책(동물 농장·앨리스·비밀의 화원)을 장 단위로 판다(운영자 2026-11-23).
+  //   한 장을 사면 그 장의 AI 성우 녹음과 번역이 같이 열린다. 1~5장은 무료(FREE_EPISODE_MAX).
+  //   🔴 ai_lecture 칸에 장 번호를 넣지 않는다 — 나중에 그 책 강독이 생기면 같은 번호가 '6장'과 '6강' 두 뜻이 된다.
+  READER_CHAPTER: 'reader_chapter',
 });
 
 export const POINT_BASE_PRICE = Object.freeze({
   [CONTENT_SURFACE.STORY]: 5,
   [CONTENT_SURFACE.AI_LECTURE]: 10,
+  [CONTENT_SURFACE.READER_CHAPTER]: 5, // 운영자 2026-11-24 "5P + 소장 할인"
 });
 
 export const FREE_EPISODE_MAX = 5;
@@ -159,6 +164,9 @@ export function entitlementKeysFor(surface, book, episodeNo) {
   if (surface === CONTENT_SURFACE.STORY) {
     return [`story:${normalizedBook}:${no}`];
   }
+  if (surface === CONTENT_SURFACE.READER_CHAPTER) {
+    return [`chapter:${normalizedBook}:${no}`];
+  }
   if (surface === CONTENT_SURFACE.AI_LECTURE) {
     const storyNo = storyEpisodeForLecture(normalizedBook, no);
     if (!storyNo) return [`lecture:${normalizedBook}:${no}`];
@@ -178,6 +186,7 @@ export function quoteContentItem({
   isStella = false,
   hasStoryAccess = false,
   hasAiLectureAccess = false,
+  hasChapterAccess = false,
   storyCreditUsed = false,
   hasNewsletterSubscription = false,
 } = {}) {
@@ -217,6 +226,9 @@ export function quoteContentItem({
     return { ...common, access: 'owned', reason: 'existing_entitlement', permanent: true };
   }
   if (surface === CONTENT_SURFACE.AI_LECTURE && hasAiLectureAccess) {
+    return { ...common, access: 'owned', reason: 'existing_entitlement', permanent: true };
+  }
+  if (surface === CONTENT_SURFACE.READER_CHAPTER && hasChapterAccess) {
     return { ...common, access: 'owned', reason: 'existing_entitlement', permanent: true };
   }
 
