@@ -47,6 +47,7 @@ const CLASSIC_BOOKS_BY_BADGE = Object.freeze({
 const POINT_SURFACES = new Set([
   CONTENT_SURFACE.STORY,
   CONTENT_SURFACE.AI_LECTURE,
+  CONTENT_SURFACE.READER_CHAPTER,
 ]);
 
 const escapeFilterValue = (value) => encodeURIComponent(String(value || ''));
@@ -217,6 +218,7 @@ async function fetchEntitlements(env, sbFetch, userId, book) {
     if (!no) continue;
     if (row?.surface === CONTENT_SURFACE.AI_LECTURE) keys.add(`lecture:${book}:${no}`);
     if (row?.surface === CONTENT_SURFACE.STORY) keys.add(`story:${book}:${no}`);
+    if (row?.surface === CONTENT_SURFACE.READER_CHAPTER) keys.add(`chapter:${book}:${no}`);
   }
   return keys;
 }
@@ -246,6 +248,10 @@ function flagsFor(entitlements, book, episodeNo, surface = CONTENT_SURFACE.AI_LE
   for (const key of entitlements) {
     const match = String(key).match(/^lecture:([a-z0-9_-]+):([1-9]\d*)$/);
     if (match && match[1] === book) ownedLectures.push(Number(match[2]));
+  }
+  // 리더 장은 강의·스토리와 서로 열지 않는다 — 제 칸만 본다.
+  if (surface === CONTENT_SURFACE.READER_CHAPTER) {
+    return { hasChapterAccess: entitlements.has(`chapter:${book}:${episodeNo}`) };
   }
   if (surface === CONTENT_SURFACE.STORY) {
     return {
@@ -338,12 +344,14 @@ async function buildBundleQuote({
 }
 
 function parseEntitlementKey(key) {
-  const match = String(key || '').match(/^(lecture|story):([a-z0-9_-]+):([1-9]\d*)$/);
+  const match = String(key || '').match(/^(lecture|story|chapter):([a-z0-9_-]+):([1-9]\d*)$/);
   if (!match) return null;
   return {
     surface: match[1] === 'lecture'
       ? CONTENT_SURFACE.AI_LECTURE
-      : CONTENT_SURFACE.STORY,
+      : match[1] === 'chapter'
+        ? CONTENT_SURFACE.READER_CHAPTER
+        : CONTENT_SURFACE.STORY,
     book_code: match[2],
     episode_no: Number(match[3]),
   };
@@ -368,7 +376,9 @@ async function purchaseIdentity(mode, quote) {
     };
   }
   return {
-    reason: quote.surface === CONTENT_SURFACE.STORY ? 'story' : 'lecture',
+    reason: quote.surface === CONTENT_SURFACE.STORY ? 'story'
+      : quote.surface === CONTENT_SURFACE.READER_CHAPTER ? 'chapter'
+        : 'lecture',
     refId: `content:v1:${quote.surface}:${quote.book}:${quote.episodeNo}`,
     memo: `content item ${quote.surface} ${quote.book} ${quote.episodeNo}`,
   };
@@ -725,11 +735,13 @@ export async function contentPointRoute(req, env, cors, sub, {
       if (context.error) return json({ ok: false, error: context.error }, 409, cors);
       const lectures = [];
       const stories = [];
+      const chapters = [];
       for (const key of context.entitlements) {
         const parsed = parseEntitlementKey(key);
         if (!parsed) continue;
         if (parsed.surface === CONTENT_SURFACE.AI_LECTURE) lectures.push(parsed.episode_no);
         if (parsed.surface === CONTENT_SURFACE.STORY) stories.push(parsed.episode_no);
+        if (parsed.surface === CONTENT_SURFACE.READER_CHAPTER) chapters.push(parsed.episode_no);
       }
       return json({
         ok: true,
@@ -737,6 +749,7 @@ export async function contentPointRoute(req, env, cors, sub, {
         book,
         lectures: lectures.sort((a, b) => a - b),
         stories: stories.sort((a, b) => a - b),
+        chapters: chapters.sort((a, b) => a - b),
         balance: context.balance,
         ownedCount: context.ownership.level.count,
         discountPct: context.ownership.level.discountPct,
