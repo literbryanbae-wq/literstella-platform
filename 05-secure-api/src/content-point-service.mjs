@@ -1,5 +1,6 @@
 import {
   CONTENT_POINT_POLICY_VERSION,
+  ANNUAL_SUBSCRIPTION_DISCOUNT_PCT,
   CONTENT_SURFACE,
   entitlementKeysFor,
   nextOwnershipLevel,
@@ -133,6 +134,29 @@ async function fetchOwnership(env, sbFetch, email) {
       .filter((book) => CLASSIC_BOOK_CODES.has(book)),
   );
   return { books: [...books].sort(), level: ownershipLevelForCount(books.size) };
+}
+
+// 구독이 연 책(DB 정본 private.class_subscription_books — class-gate 가 강의·스토리를 여는 것과 같은 함수)과
+//   연간 구독 할인(80%, 운영자 2026-11-26). 연간 = 그 목록에 오즈·어린 왕자가 들어 있는 판(월 목록에는 없다).
+//   🔴 못 읽으면 '구독 없음'으로 본다 — 할인을 주는 쪽은 열지 않는다(fail-closed). 견적은 막지 않는다.
+const ANNUAL_ONLY_BOOKS = ['oz', 'littleprince'];
+async function fetchSubscription(env, sbFetch, email) {
+  const none = { books: [], annual: false, discountPct: 0 };
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (!normalizedEmail) return none;
+  try {
+    const response = await sbFetch(env, 'rpc/class_subscription_books_by_email', {
+      method: 'POST',
+      body: JSON.stringify({ p_email: normalizedEmail }),
+    });
+    const data = await readJson(response, null);
+    if (!response.ok || !Array.isArray(data)) return none;
+    const books = data.map((book) => String(book || '').trim().toLowerCase()).filter(Boolean);
+    const annual = ANNUAL_ONLY_BOOKS.every((book) => books.includes(book));
+    return { books, annual, discountPct: annual ? ANNUAL_SUBSCRIPTION_DISCOUNT_PCT : 0 };
+  } catch {
+    return none;
+  }
 }
 
 async function fetchBalance(env, sbFetch, userId) {
@@ -284,6 +308,7 @@ async function buildItemQuote({
   sbFetch,
   pointUser,
   ownership,
+  subscription,
   entitlements,
   completion,
   surface,
@@ -295,6 +320,8 @@ async function buildItemQuote({
     book,
     episodeNo,
     ownedCount: ownership.level.count,
+    subscriptionDiscountPct: subscription?.discountPct || 0,
+    subscriptionBooks: subscription?.books || [],
     isStella: completion.completedCount === 7 || !!completion.inviteStella,
     ...flagsFor(entitlements, book, episodeNo, surface),
   });
@@ -315,6 +342,7 @@ async function buildBundleQuote({
   sbFetch,
   pointUser,
   ownership,
+  subscription,
   entitlements,
   completion,
   book,
@@ -333,6 +361,8 @@ async function buildBundleQuote({
     ...quoteRemainingBundle({
       items,
       ownedCount: ownership.level.count,
+      subscriptionDiscountPct: subscription?.discountPct || 0,
+      subscriptionBooks: subscription?.books || [],
       isStella: completion.completedCount === 7 || !!completion.inviteStella,
     }),
     book,
@@ -432,16 +462,18 @@ function applyInvite(completion, invite) {
 async function buildContext(env, sbFetch, authUser, book) {
   const pointUser = await resolvePointUser(env, sbFetch, authUser);
   if (!pointUser) return { error: 'profile_missing' };
-  const [ownership, entitlements, balance, completion, invite] = await Promise.all([
+  const [ownership, entitlements, balance, completion, invite, subscription] = await Promise.all([
     fetchOwnership(env, sbFetch, authUser.email),
     fetchEntitlements(env, sbFetch, pointUser.id, book),
     fetchBalance(env, sbFetch, pointUser.id),
     fetchClassicCompletion(env, sbFetch, pointUser.id, authUser.email),
     fetchStellaInvite(env, sbFetch, pointUser.id).catch(() => ({ activated: false })),
+    fetchSubscription(env, sbFetch, authUser.email),
   ]);
   return {
     pointUser,
     ownership,
+    subscription,
     entitlements,
     balance,
     invite,
@@ -752,7 +784,8 @@ export async function contentPointRoute(req, env, cors, sub, {
         chapters: chapters.sort((a, b) => a - b),
         balance: context.balance,
         ownedCount: context.ownership.level.count,
-        discountPct: context.ownership.level.discountPct,
+        discountPct: Math.max(context.ownership.level.discountPct, context.subscription?.discountPct || 0),
+        annualSubscriber: !!context.subscription?.annual,
         realization: resolveLyraProgress({
           classicCompletedCount: context.completion.completedCount,
           completionKnown: context.completion.known,

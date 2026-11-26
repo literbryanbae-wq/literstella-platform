@@ -56,6 +56,14 @@ const STELLA_SHOWCASE_BOOKS = new Set(['oz', 'wedonotpart']);
 // 소장(=올인원 동급)일 때 열린다. 완독·포인트는 라일라 등급만 바꾼다(물질 혜택 없음).
 // isStella(완독 7종)는 이제 가격에 영향이 없는 정보 필드다.
 const SHOWCASE_OWNED_MIN = 7;
+// 연간 구독 회원 = 포인트 콘텐츠 80% 할인(클래식 7권 소장과 같은 칸 — 운영자 2026-11-26 "연간 구독회원에게도 할인을 줘").
+//   /subscribe 비교표의 "그 밖의 AI 강독은 포인트로 수강(필요 포인트 80% 할인)"이 이 값이다.
+//   🔴 소장 권수(ownedCount)는 바꾸지 않는다 — 소장 권수는 사실 그대로(화면·스텔라 초대 자격이 그 값을 쓴다), 할인만 올린다.
+//   월 구독은 할인이 없다(운영자 결정은 연간만).
+export const ANNUAL_SUBSCRIPTION_DISCOUNT_PCT = 80;
+// 구독이 이미 연 책의 회차는 포인트를 받지 않는다(class-gate 가 subscriptionBooksOf 로 강의·스토리를 연다).
+//   그 책 목록은 부르는 쪽이 DB 정본(private.class_subscription_books)에서 받아 넘긴다 — 여기서 다시 적지 않는다.
+const SUBSCRIPTION_OPEN_SURFACES = new Set([CONTENT_SURFACE.AI_LECTURE, CONTENT_SURFACE.STORY]);
 // 강의와 스토리를 따로 결제하는 책. 지금은 없다.
 //   어린 왕자는 2026-10-17 부터 따로 결제였다가 2026-11-10 운영자 결정("오즈처럼 — 강의를 열면 그 장 스토리도 함께")으로
 //   아래 LECTURE_STORY_MAP 표로 옮겼다. 다시 따로 받으려면 여기에 넣고 표를 빼면 된다.
@@ -167,6 +175,17 @@ export function ownershipLevelForCount(ownedCount) {
   return OWNERSHIP_LEVELS[clampOwnedCount(ownedCount)];
 }
 
+// 소장 칸과 구독 할인 중 큰 쪽. count 는 소장 권수 그대로 둔다(쇼케이스 무료 판정도 소장 축 그대로).
+function effectiveLevel(ownedLevel, subscriptionDiscountPct) {
+  const sub = Number(subscriptionDiscountPct) || 0;
+  if (sub > ownedLevel.discountPct) return { count: ownedLevel.count, discountPct: sub, viaSubscription: true };
+  return { ...ownedLevel, viaSubscription: false };
+}
+
+function normalizeBookList(books) {
+  return new Set((Array.isArray(books) ? books : []).map(normalizeBookCode).filter(Boolean));
+}
+
 export function nextOwnershipLevel(ownedCount) {
   const current = ownershipLevelForCount(ownedCount);
   return current.count < 7 ? OWNERSHIP_LEVELS[current.count + 1] : null;
@@ -214,10 +233,13 @@ export function quoteContentItem({
   hasChapterAccess = false,
   storyCreditUsed = false,
   hasNewsletterSubscription = false,
+  subscriptionDiscountPct = 0,
+  subscriptionBooks = [],
 } = {}) {
   const normalizedBook = normalizeBookCode(book);
   const no = normalizeEpisodeNo(episodeNo);
-  const level = ownershipLevelForCount(ownedCount);
+  const ownedLevel = ownershipLevelForCount(ownedCount);
+  const level = effectiveLevel(ownedLevel, subscriptionDiscountPct);
   const common = {
     policyVersion: CONTENT_POINT_POLICY_VERSION,
     surface,
@@ -225,6 +247,7 @@ export function quoteContentItem({
     episodeNo: no,
     ownedCount: level.count,
     discountPct: level.discountPct,
+    subscriptionDiscount: level.viaSubscription,
     isStella: !!isStella,
     permanent: false,
     entitlementKeys: [],
@@ -255,6 +278,19 @@ export function quoteContentItem({
   }
   if (surface === CONTENT_SURFACE.READER_CHAPTER && hasChapterAccess) {
     return { ...common, access: 'owned', reason: 'existing_entitlement', permanent: true };
+  }
+
+  if (SUBSCRIPTION_OPEN_SURFACES.has(surface) && normalizeBookList(subscriptionBooks).has(normalizedBook)) {
+    return {
+      ...common,
+      access: 'free',
+      reason: 'subscription_included',
+      permanent: false, // 구독이 끝나면 닫힌다 — 원장에 쓰지 않는다.
+      basePoints: listedBase,
+      payablePoints: 0,
+      effectiveDiscountPct: 100,
+      entitlementKeys: [],
+    };
   }
 
   const publicPreview = no <= FREE_EPISODE_MAX;
@@ -311,8 +347,10 @@ export function quoteRemainingBundle({
   items = [],
   ownedCount = 0,
   isStella = false,
+  subscriptionDiscountPct = 0,
+  subscriptionBooks = [],
 } = {}) {
-  const level = ownershipLevelForCount(ownedCount);
+  const level = effectiveLevel(ownershipLevelForCount(ownedCount), subscriptionDiscountPct);
   const uniqueItems = new Map();
   for (const item of Array.isArray(items) ? items : []) {
     const book = normalizeBookCode(item?.book);
@@ -341,6 +379,8 @@ export function quoteRemainingBundle({
       storyCreditUsed: !!item.storyCreditUsed || (creditKey ? creditTaken.has(creditKey) : false),
       ownedCount: level.count,
       isStella,
+      subscriptionDiscountPct,
+      subscriptionBooks,
     });
     if (creditKey && quote.reason === 'story_to_ai_upgrade') creditTaken.add(creditKey);
     return quote;
@@ -359,6 +399,7 @@ export function quoteRemainingBundle({
       reason: 'nothing_payable',
       ownedCount: level.count,
       discountPct: level.discountPct,
+      subscriptionDiscount: level.viaSubscription,
       bundleDiscountPct: REMAINING_BUNDLE_DISCOUNT_PCT,
       isStella: !!isStella,
       subtotalPoints: 0,
@@ -384,6 +425,7 @@ export function quoteRemainingBundle({
     permanent: true,
     ownedCount: level.count,
     discountPct: level.discountPct,
+    subscriptionDiscount: level.viaSubscription,
     bundleDiscountPct: REMAINING_BUNDLE_DISCOUNT_PCT,
     isStella: !!isStella,
     subtotalPoints,
