@@ -213,7 +213,9 @@ export function entitlementKeysFor(surface, book, episodeNo) {
   }
   if (surface === CONTENT_SURFACE.AI_LECTURE) {
     const storyNo = storyEpisodeForLecture(normalizedBook, no);
-    if (!storyNo) return [`lecture:${normalizedBook}:${no}`];
+    // 함께 여는 편이 무료(1~5편)면 권리를 쓰지 않는다 — 판매 목록(point_content_catalog)에 그 편이 없어
+    //   결제 함수가 not_published 로 막는다(오즈 6~22강·어린 왕자 앞 강이 11-02부터 결제 불가였다, 2026-11-30).
+    if (!storyNo || storyNo <= FREE_EPISODE_MAX) return [`lecture:${normalizedBook}:${no}`];
     return [
       `lecture:${normalizedBook}:${no}`,
       `story:${normalizedBook}:${storyNo}`,
@@ -321,7 +323,8 @@ export function quoteContentItem({
     surface === CONTENT_SURFACE.AI_LECTURE
     && hasStoryAccess
     && !storyCreditUsed
-    && !!storyEpisodeForLecture(normalizedBook, no);
+    // 무료 편(1~5)은 산 적이 없는 편이라 차액 할인 대상이 아니다(2026-11-30).
+    && (storyEpisodeForLecture(normalizedBook, no) || 0) > FREE_EPISODE_MAX;
   const basePoints = storyUpgrade
     ? listedBase - POINT_BASE_PRICE[CONTENT_SURFACE.STORY]
     : listedBase;

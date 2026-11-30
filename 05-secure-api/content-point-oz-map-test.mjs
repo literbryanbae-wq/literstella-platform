@@ -60,9 +60,9 @@ await ok('스토리 6편을 산 분이 6강(2장)을 사도 차액 할인 없음
   assert.equal(q.body.quote.payablePoints, 10);
   rpcCalls.length = 0;
   await call('unlock', { mode: 'item', surface: 'ai_lecture', book: 'oz', episodeNo: 6 });
+  // 2편은 무료라 권리를 쓰지 않는다(판매 목록에 없어 결제 함수가 not_published 로 막았다 — 2026-11-30).
   assert.deepEqual(rpcCalls[0].p_entitlements, [
     { surface: 'ai_lecture', book_code: 'oz', episode_no: 6 },
-    { surface: 'story', book_code: 'oz', episode_no: 2 },
   ]);
 });
 
@@ -76,12 +76,13 @@ await ok('6강만 산 분에게 스토리 6편은 열려 있지 않다(강 번�
 
 await ok('스토리 차액 할인은 편마다 한 번 — 같은 장의 다른 강을 가졌으면 정가', async () => {
   // 가정: 3장 스토리를 산 분(지금은 1~5편 무료라 실제로는 없다 — 23강~ 6장부터 생기는 모양을 미리 지킨다).
-  owned = [{ surface: 'story', episode_no: 3 }];
-  const first = await call('quote', { mode: 'item', surface: 'ai_lecture', book: 'oz', episodeNo: 9 });
+  // 6편(유료 첫 편)을 산 분으로 잰다 — 1~5편은 무료라 차액 할인 대상이 아니다(2026-11-30).
+  owned = [{ surface: 'story', episode_no: 6 }];
+  const first = await call('quote', { mode: 'item', surface: 'ai_lecture', book: 'oz', episodeNo: 23 });
   assert.equal(first.body.quote.reason, 'story_to_ai_upgrade');
   assert.equal(first.body.quote.payablePoints, 5);
-  owned = [{ surface: 'story', episode_no: 3 }, { surface: 'ai_lecture', episode_no: 9 }];
-  const second = await call('quote', { mode: 'item', surface: 'ai_lecture', book: 'oz', episodeNo: 10 });
+  owned = [{ surface: 'story', episode_no: 6 }, { surface: 'ai_lecture', episode_no: 23 }];
+  const second = await call('quote', { mode: 'item', surface: 'ai_lecture', book: 'oz', episodeNo: 24 });
   assert.equal(second.body.quote.reason, 'point_unlock');
   assert.equal(second.body.quote.payablePoints, 10);
 });
