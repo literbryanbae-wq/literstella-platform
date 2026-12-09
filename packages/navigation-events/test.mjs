@@ -16,8 +16,9 @@ test('portal menu colors follow the layer even without a body dark class',()=>{
   assert.ok(css.includes('.lsne-layer[data-theme=dark] .ls-service-menu{--ls-text:#fff8ec;'));
   assert.ok(!css.includes('.is-menu-card'));
 });
-test('five distinct events with conservative public details',()=>{
-  assert.equal(EVENTS.length,5); assert.equal(new Set(EVENTS.map(e=>e.id)).size,5);
+// 2026-12-09: 이벤트가 5개에서 늘었다(작품 투표·2027 도전·연말 선물). 개수를 박지 않고 '서로 다른 id'만 지킨다.
+test('distinct events with conservative public details',()=>{
+  assert.ok(EVENTS.length>=5); assert.equal(new Set(EVENTS.map(e=>e.id)).size,EVENTS.length);
   EVENTS.forEach(e=>{assert.ok(e.facts.length);assert.ok(e.notice);assert.ok(e.art);assert.ok(e.timer||new URL(e.href).protocol==='https:');});
 });
 test('Korean text keeps words together in pages, menus and campaign tiles with an overflow fallback',()=>{
