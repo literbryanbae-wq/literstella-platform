@@ -23,6 +23,7 @@ const sha = (b) => createHash('sha256').update(b).digest('hex');
 export const EXPECTED_SECRETS = Object.freeze([
   'ADMIN_SECRET', 'ETRI_API_KEY', 'OTP_SECRET', 'RESEND_API_KEY', 'RESEND_WEBHOOK_SECRET',
   'SPEECHSUPER_APP_KEY', 'SPEECHSUPER_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'TOSS_CLASS_SECRET_KEY', 'TOSS_SECRET_KEY',
+  'TOSS_BILLING_SECRET_KEY', 'TOSS_BILLING_CLIENT_KEY',   // 2026-12-14 구독 자동 결제
 ]);
 
 async function token() {

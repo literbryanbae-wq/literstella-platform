@@ -83,6 +83,10 @@
     "CLASS_SUBSCRIPTION_GIFT_ENABLED": "true",
     "CLASS_SUBSCRIPTION_MAIL_ENABLED": "true",
     "CLASS_SUBSCRIPTION_PAGE_URL": "https://class-new.literstella.co.kr/subscribe",
+    // 2026-12-14 토스 빌링 심사 통과 뒤 자동 결제를 연다(운영자 "니가 진행해" — 약관은 그대로, 12-10 결정).
+    //   열리려면 이 값 + secret TOSS_BILLING_SECRET_KEY·TOSS_BILLING_CLIENT_KEY + 위 약관 변수 둘이 다 있어야 한다(class-subscription.mjs enabled).
+    //   🔴 secret 이 없으면 이 값이 "true" 여도 판매는 닫힌 채다(조용히 안 열린다 — 배포 뒤 /status 의 clientKey 로 확인).
+    "CLASS_SUBSCRIPTION_ENABLED": "true",
     // CORS 허용 Origin (쉼표구분) — 프론트 도메인만. 클래스 앱(강독 이관, 2026-07-18) 추가:
     //   class-new=스테이징 · class=컷오버 후 · pages.dev=배포 프리뷰 QA
     "ALLOWED_ORIGINS": "https://challenge.literstella.co.kr,https://read.literstella.co.kr,https://literstella.co.kr,https://class-new.literstella.co.kr,https://class.literstella.co.kr,https://literstella-class.pages.dev,https://english.literstella.co.kr"
@@ -98,6 +102,7 @@
   //   TOSS_CLASS_SECRET_KEY      — 클래스 결제 위젯 MID lclassljzq(회원·강좌 결제·100원 시험)
   //   SPEECHSUPER_APP_KEY / SPEECHSUPER_SECRET_KEY — 스피킹 분석 전용. 브라우저/저장소에 값 공개 금지.
   //   ETRI_API_KEY               — 발음 평가
+  //   TOSS_BILLING_SECRET_KEY / TOSS_BILLING_CLIENT_KEY — 구독 자동 결제(토스 빌링 MID, 2026-12-14 운영자가 직접 넣음)
   //   (폐기한 옛 결제 공급자의 secret 2개는 2026-10-12 삭제)
   // 인증 메일 필수 의존성은 위 AUTH_EMAIL_SERVICE 바인딩이다.
 
